@@ -19,6 +19,7 @@ function summary() {
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((s) => ({
       id: s.id, name: s.name, booth: s.booth, slug: s.slug, paused: s.paused,
+      description: s.description, jobs: s.jobs,
       waiting: s.waiting.length, avgMins: s.avgMins, served: s.served,
       current: s.current ? { ticket: s.current.ticket, status: s.current.status } : null,
       // Next numbers to be called: people already at another booth are skipped for now.

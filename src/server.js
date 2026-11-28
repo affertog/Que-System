@@ -138,7 +138,12 @@ app.post('/api/console/:id/:action', exhibitorAuth, wrap(async (req, res) => {
 const admin = auth.requireRole('admin');
 const slugify = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'exhibitor';
 
-async function createExhibitor(c, { name, booth, pin }) {
+// Description: one or two sentences. Jobs: an array or a list split by commas, semicolons or new lines.
+const cleanDescription = (d) => String(d || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+const cleanJobs = (j) => (Array.isArray(j) ? j : String(j || '').split(/[,;\n]/))
+  .map((x) => String(x).replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 12);
+
+async function createExhibitor(c, { name, booth, pin, description, jobs }) {
   name = String(name || '').trim(); booth = String(booth || '').trim(); pin = String(pin || '').trim();
   if (!name) throw new queue.UserError('Name is required.');
   if (!/^\d{4,8}$/.test(pin)) throw new queue.UserError(`PIN for ${name} must be 4 to 8 digits.`);
@@ -148,14 +153,15 @@ async function createExhibitor(c, { name, booth, pin }) {
     let i = 2; while (taken.rows.some((r) => r.slug === `${slug}-${i}`)) i++;
     slug = `${slug}-${i}`;
   }
-  const r = await c.query('INSERT INTO exhibitors (name, booth, slug, pin_hash) VALUES ($1,$2,$3,$4) RETURNING id, slug', [name, booth, slug, auth.hashPin(pin)]);
+  const r = await c.query('INSERT INTO exhibitors (name, booth, slug, pin_hash, description, jobs) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, slug',
+    [name, booth, slug, auth.hashPin(pin), cleanDescription(description), cleanJobs(jobs)]);
   await queue.notifyExhibitor(c, r.rows[0].id);
   return r.rows[0];
 }
 
 app.get('/api/admin/exhibitors', admin, wrap(async (req, res) => {
   const r = await db.pool.query(
-    `SELECT e.id, e.name, e.booth, e.slug, e.active, e.paused,
+    `SELECT e.id, e.name, e.booth, e.slug, e.active, e.paused, e.description, e.jobs,
             count(*) FILTER (WHERE q.status='waiting')::int AS waiting,
             count(*) FILTER (WHERE q.status='done')::int AS served,
             count(*) FILTER (WHERE q.status='missed')::int AS missed
@@ -166,16 +172,18 @@ app.get('/api/admin/exhibitors', admin, wrap(async (req, res) => {
 app.post('/api/admin/exhibitors', admin, wrap(async (req, res) => {
   res.json(await db.tx((c) => createExhibitor(c, req.body || {})));
 }));
-// Bulk import: one exhibitor per line, "Name, Booth, PIN".
+// Bulk import: one exhibitor per line, "Name, Booth, PIN | Description | Job 1; Job 2".
+// The description and jobs parts are optional.
 app.post('/api/admin/exhibitors/import', admin, wrap(async (req, res) => {
   const lines = String(req.body.csv || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const out = await db.tx(async (c) => {
     const made = [];
     for (const line of lines) {
-      const parts = line.split(',').map((p) => p.trim());
+      const [main, description = '', jobs = ''] = line.split('|');
+      const parts = main.split(',').map((p) => p.trim());
       if (parts.length < 3) throw new queue.UserError(`Line "${line}" needs Name, Booth, PIN.`);
       const pin = parts.pop(); const booth = parts.pop(); const name = parts.join(', ');
-      made.push(await createExhibitor(c, { name, booth, pin }));
+      made.push(await createExhibitor(c, { name, booth, pin, description, jobs: jobs.split(';') }));
     }
     return made;
   });
@@ -187,6 +195,8 @@ app.patch('/api/admin/exhibitors/:id', admin, wrap(async (req, res) => {
   await db.tx(async (c) => {
     if (b.name !== undefined) await c.query('UPDATE exhibitors SET name=$2 WHERE id=$1', [id, String(b.name).trim()]);
     if (b.booth !== undefined) await c.query('UPDATE exhibitors SET booth=$2 WHERE id=$1', [id, String(b.booth).trim()]);
+    if (b.description !== undefined) await c.query('UPDATE exhibitors SET description=$2 WHERE id=$1', [id, cleanDescription(b.description)]);
+    if (b.jobs !== undefined) await c.query('UPDATE exhibitors SET jobs=$2 WHERE id=$1', [id, cleanJobs(b.jobs)]);
     if (b.paused !== undefined) await c.query('UPDATE exhibitors SET paused=$2 WHERE id=$1', [id, !!b.paused]);
     if (b.active !== undefined) await c.query('UPDATE exhibitors SET active=$2 WHERE id=$1', [id, !!b.active]);
     if (b.pin !== undefined) {
@@ -207,11 +217,22 @@ app.get('/api/admin/stats', admin, wrap(async (req, res) => {
 }));
 async function seedDemo(c) {
   let made = 0;
-  for (const [name, booth] of DEMO) {
-    const exists = await c.query('SELECT 1 FROM exhibitors WHERE name=$1', [name]);
-    if (!exists.rows[0]) { await createExhibitor(c, { name, booth, pin: DEMO_PIN }); made++; }
+  for (const [name, booth, description, jobs] of DEMO) {
+    const exists = await c.query('SELECT id FROM exhibitors WHERE name=$1', [name]);
+    if (!exists.rows[0]) { await createExhibitor(c, { name, booth, pin: DEMO_PIN, description, jobs }); made++; }
   }
+  await fillDemoDetails(c);
   return made;
+}
+// Demo exhibitors added before descriptions existed: fill in only what is still blank.
+async function fillDemoDetails(c) {
+  for (const [name, , description, jobs] of DEMO) {
+    const r = await c.query(
+      `UPDATE exhibitors SET description = CASE WHEN description = '' THEN $2 ELSE description END,
+              jobs = CASE WHEN cardinality(jobs) = 0 THEN $3 ELSE jobs END
+        WHERE name = $1 AND (description = '' OR cardinality(jobs) = 0) RETURNING id`, [name, description, jobs]);
+    for (const row of r.rows) await queue.notifyExhibitor(c, row.id);
+  }
 }
 app.post('/api/admin/demo-seed', admin, wrap(async (req, res) => res.json({ created: await db.tx(seedDemo), pin: DEMO_PIN })));
 app.post('/api/admin/sms/retry', admin, wrap(async (req, res) => res.json({ retried: await sms.retryFailed() })));
@@ -234,6 +255,7 @@ async function main() {
     const n = await db.pool.query('SELECT count(*)::int AS n FROM exhibitors');
     if (n.rows[0].n === 0) console.log(`[boot] added ${await db.tx(seedDemo)} demo exhibitors (PIN ${DEMO_PIN})`);
   }
+  await db.tx(fillDemoDetails); // backfills descriptions for demo exhibitors made earlier
   const server = http.createServer(app);
   server.keepAliveTimeout = 65000;
   await realtime.start(server);
