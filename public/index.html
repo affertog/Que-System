@@ -1,21 +1,22 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Job Fair Queue</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800\&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
+<title>Job Fair Queue</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.tile{display:flex;flex-direction:column;min-height:190px;color:var(--text);font-weight:400}
-.tile b{color:var(--ink);font-size:18px;margin-top:auto}
-.tile .go{color:var(--orange);font-weight:700;font-size:14px;margin-top:6px}
-.tile:hover{transform:translateY(-2px);transition:transform .15s}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.tile{display:flex;flex-direction:column;gap:10px;min-height:200px;color:var(--text);font-weight:400;padding:24px}
+.tile b{color:var(--ink);font-size:24px;font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin-top:auto}
+.tile .go{color:var(--orange-dk);font-weight:700;font-size:15px;display:inline-flex;align-items:center}
+.tile:hover{color:var(--text);box-shadow:inset 0 0 0 2px var(--blue),var(--shadow)}
+.tile:hover b{color:var(--blue)}
 </style></head>
 <body>
 <header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="">Job Fair</div><div class="sub">Queue management</div></div></div></header>
-<section class="band"><div class="inner"><div class="eyebrow">Queue system</div><h1>Your next step starts here.</h1><p>Choose the screen you need.</p></div></section>
+<section class="band"><div class="inner"><h1>Your next step starts here.</h1><p>Choose the screen you need.</p></div></section>
 <div class="wrap">
   <div class="tiles">
-    <a class="card tile" href="/kiosk"><span>Sign attendees up and let them pick exhibitors</span><hr class="divider"><b>Registration counter</b><span class="go arrow">Open</span></a>
-    <a class="card tile" href="/screens"><span>Every booth's TV screen and console link</span><hr class="divider"><b>Booth screens</b><span class="go arrow">Open</span></a>
-    <a class="card tile" href="/display"><span>Now calling at every booth, for the hall</span><hr class="divider"><b>Hall board</b><span class="go arrow">Open</span></a>
-    <a class="card tile" href="/admin"><span>Exhibitors, PINs and message status</span><hr class="divider"><b>Admin</b><span class="go arrow">Open</span></a>
+    <a class="card tile" href="/kiosk"><span>Sign attendees up and let them pick exhibitors</span><b>Registration counter</b><span class="go arrow">Open</span></a>
+    <a class="card tile" href="/screens"><span>Every booth's TV screen and console link</span><b>Booth screens</b><span class="go arrow">Open</span></a>
+    <a class="card tile" href="/display"><span>Now calling at every booth, for the hall</span><b>Hall board</b><span class="go arrow">Open</span></a>
+    <a class="card tile" href="/admin"><span>Exhibitors, PINs and message status</span><b>Admin</b><span class="go arrow">Open</span></a>
   </div>
 </div>
 <script src="/static/common.js"></script>

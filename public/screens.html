@@ -1,18 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Booth screens</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
+<title>Booth screens</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
-.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .s{display:flex;flex-direction:column;gap:6px}
-.s b{color:var(--ink);font-size:17px}
+.s .hd{display:flex;gap:12px;align-items:center}
+.s .code{font-size:38px;color:var(--blue);min-width:56px}
+.s b{color:var(--ink);font-size:17px;line-height:1.25}
 .s .now{font-size:14px}
-.s .btns{display:flex;gap:8px;margin-top:auto;padding-top:10px}
-.s .btns .btn{min-height:40px;padding:8px 16px;font-size:14px}
+.s .btns{display:flex;gap:8px;margin-top:auto;padding-top:12px;border-top:2px dashed var(--line)}
+.s .btns .btn{min-height:40px;padding:8px 16px;font-size:14px;flex:1}
+.search{margin-bottom:16px;padding:14px}
 </style></head>
 <body>
 <header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="Booth screens">Booth screens</div><div class="sub">One live screen per exhibitor</div></div></div><nav><a href="/display" target="_blank">Hall board</a><a href="/admin">Admin</a></nav></header>
-<section class="band"><div class="inner"><div class="eyebrow">Set-up</div><h1>Booth screens</h1><p>Open each exhibitor's screen on the TV at their booth. It shows who is being called, who is next and missed numbers, and updates by itself.</p></div></section>
+<section class="band"><div class="inner"><h1>Booth screens</h1><p>Open each exhibitor's screen on the TV at their booth. It shows who is being called, who is next and missed numbers, and updates by itself.</p></div></section>
 <div class="wrap">
-  <div class="card" style="margin-bottom:16px"><input id="q" placeholder="Search exhibitor or booth"></div>
+  <div class="card search"><input id="q" type="search" placeholder="Search by exhibitor or booth"></div>
   <div class="g" id="g"></div>
 </div>
 <script src="/static/common.js"></script>
@@ -21,9 +24,8 @@ let all = [];
 const render = () => {
   const q = document.getElementById('q').value.trim().toLowerCase();
   document.getElementById('g').innerHTML = all.filter((e) => !q || e.name.toLowerCase().includes(q) || (e.booth || '').toLowerCase().includes(q)).map((e) => `
-    <div class="card s"><span class="eyebrow">${e.booth ? 'Booth ' + esc(e.booth) : '&nbsp;'}</span><b>${esc(e.name)}</b>
+    <div class="card s"><div class="hd"><span class="code qn">${e.booth ? esc(e.booth) : ''}</span><b>${esc(e.name)}</b></div>
       <span class="now muted">${e.current ? (e.current.status === 'called' ? 'Calling ' : 'Serving ') + esc(e.current.ticket) : 'Nobody called'} · ${e.waiting} waiting</span>
-      <hr class="divider" style="margin:6px 0 0">
       <div class="btns"><a class="btn" href="/display/${e.slug}" target="_blank">TV screen</a><a class="btn secondary" href="/console/${e.slug}" target="_blank">Console</a></div></div>`).join('')
     || '<div class="muted">No exhibitors yet. Add them on the Admin page.</div>';
 };
