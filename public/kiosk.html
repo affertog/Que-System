@@ -9,13 +9,18 @@ body{padding-bottom:104px}
 .picker{padding:22px}
 .picker .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .picker .head input{max-width:280px}
-.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 /* Exhibitor: booth code is the anchor, like a wayfinding sign */
-.ex{position:relative;text-align:left;align-items:stretch;justify-content:stretch;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:0;min-height:96px;display:grid;grid-template-columns:76px 1fr;font-weight:400;width:100%;overflow:hidden;box-shadow:none}
+.ex{position:relative;text-align:left;align-items:stretch;justify-content:stretch;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:0;min-height:96px;display:grid;grid-template-columns:64px 1fr;font-weight:400;width:100%;overflow:hidden;box-shadow:none}
 .ex:hover{background:#fff;border-color:var(--blue-mid);color:var(--ink)}
-.ex .code{display:flex;align-items:center;justify-content:center;background:var(--blue-bg);color:var(--blue);font-size:30px;border-right:2px dashed #fff}
+.ex .code{display:flex;align-items:center;justify-content:center;background:var(--blue-bg);color:var(--blue);font-size:26px;border-right:2px dashed #fff}
 .ex .body{padding:12px 40px 12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .ex .n{font-weight:700;font-size:16px;line-height:1.25}
+.ex .d{font-size:13.5px;line-height:1.4;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ex .jobs{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 4px}
+.ex .jobs span{font-size:12.5px;font-weight:600;line-height:1.2;padding:4px 9px;border-radius:7px;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.ex .jobs .more{background:none;box-shadow:none;color:var(--muted);padding-left:2px}
+.ex.sel .jobs span:not(.more){background:#fff;box-shadow:inset 0 0 0 1px #F8C4B1}
 .ex .w{margin-top:auto}
 .ex.sel{border-color:var(--orange);background:#FFF9F6}
 .ex.sel .code{background:var(--orange);color:#fff}
@@ -57,9 +62,9 @@ body{padding-bottom:104px}
     <div class="card picker">
       <div class="head">
         <div class="step"><i>2</i><h2>Choose exhibitors</h2></div>
-        <input id="search" type="search" placeholder="Search by name or booth">
+        <input id="search" type="search" placeholder="Search by company, booth or job">
       </div>
-      <div class="muted" style="margin:0 0 16px;font-size:14px">Choose as many as you like. Each card shows how many people are already waiting.</div>
+      <div class="muted" style="margin:0 0 16px;font-size:14px">Choose as many as you like. Each card shows the jobs on offer and how many people are already waiting.</div>
       <div class="ex-grid" id="grid"></div>
     </div>
   </div>
@@ -75,14 +80,20 @@ const $ = (id) => document.getElementById(id);
 api('/api/me').then((s) => { if (s.role !== 'counter' && s.role !== 'admin') location.href = '/login?role=counter&next=/kiosk'; });
 $('logout').onclick = async () => { await api('/api/logout', { body: {} }); location.href = '/login?role=counter&next=/kiosk'; };
 
+function jobTags(jobs) {
+  if (!jobs || !jobs.length) return '';
+  const shown = jobs.slice(0, 4);
+  return `<span class="jobs" aria-label="Hiring for">${shown.map((j) => `<span>${esc(j)}</span>`).join('')}${jobs.length > 4 ? `<span class="more">+${jobs.length - 4} more</span>` : ''}</span>`;
+}
+const matches = (e, q) => !q || [e.name, e.booth, e.description, ...(e.jobs || [])].some((x) => (x || '').toLowerCase().includes(q));
 function render() {
   const q = $('search').value.trim().toLowerCase();
-  $('grid').innerHTML = exhibitors.filter((e) => !q || e.name.toLowerCase().includes(q) || (e.booth || '').toLowerCase().includes(q)).map((e) => {
+  $('grid').innerHTML = exhibitors.filter((e) => matches(e, q)).map((e) => {
     const sel = selected.has(e.id);
     const w = e.paused ? '<span class="pill bad">Queue closed</span>'
       : `<span class="pill ${e.waiting === 0 ? 'ok' : e.waiting > 15 ? 'warn' : 'brand'}">${esc(waitText(e.waiting, e.avgMins))}</span>`;
     return `<button type="button" class="ex ${sel ? 'sel' : ''}" data-id="${e.id}" ${e.paused && !sel ? 'disabled' : ''}>
-      <span class="code qn" aria-label="Booth">${e.booth ? esc(e.booth) : '–'}</span><span class="body"><span class="n">${esc(e.name)}</span><span class="w">${w}</span></span><span class="tick"></span></button>`;
+      <span class="code qn" aria-label="Booth">${e.booth ? esc(e.booth) : '–'}</span><span class="body"><span class="n">${esc(e.name)}</span>${e.description ? `<span class="d">${esc(e.description)}</span>` : ''}${jobTags(e.jobs)}<span class="w">${w}</span></span><span class="tick"></span></button>`;
   }).join('') || '<div class="muted">No exhibitors match.</div>';
   const n = selected.size;
   $('count').textContent = n ? `${n} exhibitor${n > 1 ? 's' : ''} selected` : 'No exhibitors selected';

@@ -263,7 +263,7 @@ async function leaveQueue(token, exhibitorId) {
 // ---------------------------------------------------------------- read models
 
 async function exhibitorSnapshot(exhibitorId) {
-  const exR = await pool.query('SELECT id, name, booth, slug, paused, active FROM exhibitors WHERE id=$1', [exhibitorId]);
+  const exR = await pool.query('SELECT id, name, booth, slug, paused, active, description, jobs FROM exhibitors WHERE id=$1', [exhibitorId]);
   const ex = exR.rows[0];
   if (!ex || !ex.active) return null;
   const [cur, waiting, missed, stats] = await Promise.all([
@@ -288,7 +288,7 @@ async function exhibitorSnapshot(exhibitorId) {
   const c = cur.rows[0];
   const avgMins = stats.rows[0].avg_s ? Math.max(1, Math.round(stats.rows[0].avg_s / 60)) : null;
   return {
-    id: ex.id, name: ex.name, booth: ex.booth, slug: ex.slug, paused: ex.paused,
+    id: ex.id, name: ex.name, booth: ex.booth, slug: ex.slug, paused: ex.paused, description: ex.description, jobs: ex.jobs,
     current: c ? { ticket: fmt(c.ticket_no), status: c.status, callCount: c.call_count, calledAt: c.called_at, startedAt: c.started_at } : null,
     waiting: waiting.rows.map((w) => ({ t: fmt(w.ticket_no), busy: w.busy })),
     missed: missed.rows.map((m) => fmt(m.ticket_no)),

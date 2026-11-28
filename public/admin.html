@@ -6,9 +6,15 @@
 .tile b{display:block;font-size:40px;color:var(--ink)}.tile span{color:var(--muted);font-size:13px;font-weight:600}
 section.card{margin-top:18px}
 .acts{display:flex;gap:4px;flex-wrap:nowrap}
-.acts button,.acts a{min-height:32px;padding:6px 10px;font-size:13px}
+.acts button,.acts a{min-height:32px;padding:6px 10px;font-size:13px;white-space:nowrap}
 .tablewrap{overflow-x:auto}
 .warnbox{background:var(--warn-bg);color:var(--warn);padding:12px 16px;border-radius:var(--r-sm);font-weight:600;margin-bottom:12px}
+.exd{font-size:13px;color:var(--muted);max-width:360px;margin-top:2px}
+.exj{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.exj span{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--bg);color:var(--ink)}
+dialog{border:0;border-radius:var(--radius);padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,46,87,.6)}
+dialog form{padding:24px}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
 </style></head>
 <body>
 <header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="Admin">Admin</div><div class="sub">Exhibitors, links and system health</div></div></div>
@@ -29,12 +35,14 @@ section.card{margin-top:18px}
       <div style="flex:2;min-width:180px"><label>Name</label><input name="name" required></div>
       <div style="flex:1;min-width:90px"><label>Booth</label><input name="booth" placeholder="e.g. B12"></div>
       <div style="flex:1;min-width:110px"><label>PIN (4 to 8 digits)</label><input name="pin" inputmode="numeric" pattern="\d{4,8}" required></div>
-      <button>Add</button>
+      <div style="flex:1 1 100%"><label>Short description <span class="muted" style="font-weight:400">(optional, shown at registration)</span></label><input name="description" maxlength="300" placeholder="What the company does, in one sentence"></div>
+      <div style="flex:1 1 100%"><label>Job openings <span class="muted" style="font-weight:400">(optional, separate with commas)</span></label><input name="jobs" placeholder="e.g. Staff Nurse, Pharmacy Technician"></div>
+      <button>Add exhibitor</button>
     </form>
     <div class="row" style="margin-top:14px"><button class="secondary" id="demoBtn">Add 20 demo exhibitors</button><span class="muted" style="font-size:14px">Fictional employers for trying things out. Their PIN is 1234. Hide them before the real event.</span></div>
     <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Add many at once</summary>
-      <p class="muted" style="font-size:14px">One exhibitor per line: <code>Name, Booth, PIN</code></p>
-      <textarea id="csv" rows="6" placeholder="Acme Pte Ltd, A01, 4821&#10;Globex, A02, 1934"></textarea>
+      <p class="muted" style="font-size:14px">One exhibitor per line: <code>Name, Booth, PIN</code>. To add a description and job openings, follow with <code>| Description | Job 1; Job 2</code>.</p>
+      <textarea id="csv" rows="6" placeholder="Acme Pte Ltd, A01, 4821 | Packaging maker for food brands | Production Operator; QA Executive&#10;Globex, A02, 1934"></textarea>
       <button id="importBtn" style="margin-top:8px">Import</button>
     </details>
   </section>
@@ -50,6 +58,14 @@ section.card{margin-top:18px}
     <button class="bad" id="reset">Reset all queues</button>
   </section>
 </div>
+<dialog id="editDlg"><form id="editForm" class="grid" method="dialog">
+  <h2 style="margin:0">Edit exhibitor</h2>
+  <div class="row" style="align-items:flex-end"><div style="flex:3;min-width:180px"><label for="edName">Name</label><input id="edName" required></div>
+    <div style="flex:1;min-width:90px"><label for="edBooth">Booth</label><input id="edBooth"></div></div>
+  <div><label for="edDesc">Short description</label><textarea id="edDesc" rows="3" maxlength="300"></textarea><div class="hint">One or two sentences. Attendees see it when choosing exhibitors.</div></div>
+  <div><label for="edJobs">Job openings</label><textarea id="edJobs" rows="3"></textarea><div class="hint">One per line, or separated by commas. Shown as tags. Up to 12.</div></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="secondary" id="edCancel">Cancel</button><button type="submit" id="edSave">Save changes</button></div>
+</form></dialog>
 <script src="/static/common.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -66,7 +82,9 @@ async function load() {
     [st.sms.byChannel.whatsapp || 0, 'WhatsApp sent'], [st.sms.byChannel.sms || 0, 'SMS sent'], [st.sms.fallbacks, 'SMS fallbacks'], [st.sms.failed, 'Failed'], [st.connections, 'Live screens'],
   ].map(([n, l]) => `<div class="tile"><b class="qn">${n}</b><span>${l}</span></div>`).join('');
   $('rows').innerHTML = ex.map((x) => `<tr style="${x.active ? '' : 'opacity:.5'}">
-    <td><strong>${esc(x.name)}</strong> ${x.paused ? '<span class="pill warn">closed</span>' : ''}${x.active ? '' : '<span class="pill">hidden</span>'}</td>
+    <td><strong>${esc(x.name)}</strong> ${x.paused ? '<span class="pill warn">closed</span>' : ''}${x.active ? '' : '<span class="pill">hidden</span>'}
+      ${x.description ? `<div class="exd">${esc(x.description)}</div>` : '<div class="exd">No description yet</div>'}
+      ${x.jobs.length ? `<div class="exj">${x.jobs.map((j) => `<span>${esc(j)}</span>`).join('')}</div>` : ''}</td>
     <td>${esc(x.booth)}</td><td class="mono">${x.waiting}</td><td class="mono">${x.served}</td><td class="mono">${x.missed}</td>
     <td><div class="acts"><a class="btn secondary" href="/console/${x.slug}" target="_blank">Console</a><a class="btn secondary" href="/display/${x.slug}" target="_blank">TV</a>
       <button class="ghost" onclick="copy('${x.slug}')">Copy links</button></div></td>
@@ -84,12 +102,18 @@ async function load() {
 setInterval(() => load().catch(() => {}), 5000);
 
 async function patch(id, body) { try { await api('/api/admin/exhibitors/' + id, { method: 'PATCH', body }); load(); } catch (e) { toast(e.message, 'bad'); } }
+let editing = null;
 function edit(id) {
-  const x = _ex.find((e) => e.id === id);
-  const name = prompt('Exhibitor name', x.name); if (name === null) return;
-  const booth = prompt('Booth', x.booth); if (booth === null) return;
-  patch(id, { name, booth });
+  const x = _ex.find((e) => e.id === id); editing = id;
+  $('edName').value = x.name; $('edBooth').value = x.booth; $('edDesc').value = x.description || ''; $('edJobs').value = (x.jobs || []).join('\n');
+  $('editDlg').showModal();
 }
+$('edCancel').onclick = () => $('editDlg').close();
+$('editForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  await patch(editing, { name: $('edName').value, booth: $('edBooth').value, description: $('edDesc').value, jobs: $('edJobs').value });
+  $('editDlg').close(); toast('Saved');
+};
 function pin(id) { const p = prompt('New PIN (4 to 8 digits). Signed-in consoles stay signed in.'); if (p) patch(id, { pin: p }); }
 function copy(slug) {
   const t = `Console: ${location.origin}/console/${slug}\nTV screen: ${location.origin}/display/${slug}`;

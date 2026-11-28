@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS exhibitors (
   paused      BOOLEAN NOT NULL DEFAULT FALSE,   -- stop new sign-ups (queue still served)
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Shown to attendees on the registration counter.
+ALTER TABLE exhibitors ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+ALTER TABLE exhibitors ADD COLUMN IF NOT EXISTS jobs TEXT[] NOT NULL DEFAULT '{}';
 
 CREATE TABLE IF NOT EXISTS attendees (
   id          SERIAL PRIMARY KEY,
