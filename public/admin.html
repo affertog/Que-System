@@ -1,24 +1,25 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin</title><link rel="stylesheet" href="/static/common.css">
+<title>Admin</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.tile b{display:block;font-size:26px}.tile span{color:var(--muted);font-size:13px}
-section{margin-top:18px}
+.tile{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+.tile b{display:block;font-size:28px;color:var(--ink)}.tile span{color:var(--muted);font-size:13px}
+section.card{margin-top:18px}
 .acts{display:flex;gap:4px;flex-wrap:nowrap}
 .acts button,.acts a{min-height:32px;padding:6px 10px;font-size:13px}
 .tablewrap{overflow-x:auto}
 .warnbox{background:var(--warn-bg);color:var(--warn);padding:10px 14px;border-radius:10px;font-weight:600;margin-bottom:12px}
 </style></head>
 <body>
-<div class="top"><div><div class="title" id="ev">Admin</div><div class="sub">Exhibitors, links and system health</div></div>
-  <div class="row"><a class="btn secondary" href="/kiosk">Counter</a><a class="btn secondary" href="/display" target="_blank">Hall board</a><button class="ghost" id="logout">Sign out</button></div></div>
+<header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="Admin">Admin</div><div class="sub">Exhibitors, links and system health</div></div></div>
+  <nav><a href="/kiosk">Registration counter</a><a href="/screens" target="_blank">Booth screens</a><a href="/display" target="_blank">Hall board</a><button class="ghost" id="logout">Sign out</button></nav></header>
+<section class="band"><div class="inner"><div class="eyebrow">Organiser</div><h1>Event dashboard</h1><p>Set up exhibitors, hand out console links and PINs, and keep an eye on messages.</p></div></section>
 <div class="wrap">
-  <div id="dry" class="warnbox" hidden>SMS is in test mode: messages are written to the server log, not sent. Add the Twilio variables in Railway to send real SMS.</div>
+  <div id="dry" class="warnbox" hidden>Messaging is in test mode: WhatsApp and SMS messages are written to the server log, not sent. Add the Twilio variables in Railway to send real messages.</div>
   <div class="tiles" id="tiles"></div>
 
   <section class="card">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Exhibitors</h2><span class="muted" style="font-size:14px">Give each booth its Console link and PIN. Open the TV link on the booth screen.</span></div>
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Exhibitors</h2><span class="muted" style="font-size:14px">Give each booth its Console link and PIN. Open its TV link on the booth screen, or use <a href="/screens" target="_blank">Booth screens</a>.</span></div>
     <div class="tablewrap"><table><thead><tr><th>Name</th><th>Booth</th><th class="mono">Waiting</th><th class="mono">Seen</th><th class="mono">Missed</th><th>Links</th><th>Manage</th></tr></thead><tbody id="rows"></tbody></table></div>
   </section>
 
@@ -30,6 +31,7 @@ section{margin-top:18px}
       <div style="flex:1;min-width:110px"><label>PIN (4 to 8 digits)</label><input name="pin" inputmode="numeric" pattern="\d{4,8}" required></div>
       <button>Add</button>
     </form>
+    <div class="row" style="margin-top:14px"><button class="secondary" id="demoBtn">Add 20 demo exhibitors</button><span class="muted" style="font-size:14px">Fictional employers for trying things out. Their PIN is 1234. Hide them before the real event.</span></div>
     <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Add many at once</summary>
       <p class="muted" style="font-size:14px">One exhibitor per line: <code>Name, Booth, PIN</code></p>
       <textarea id="csv" rows="6" placeholder="Acme Pte Ltd, A01, 4821&#10;Globex, A02, 1934"></textarea>
@@ -38,7 +40,7 @@ section{margin-top:18px}
   </section>
 
   <section class="card">
-    <div class="row" style="justify-content:space-between"><h3 style="margin:0">SMS failures</h3><button class="secondary" id="retry">Retry failed</button></div>
+    <div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Messages</h3><div class="muted" id="wa" style="font-size:14px"></div></div><button class="secondary" id="retry">Retry failed</button></div>
     <div id="fails" class="muted" style="margin-top:10px"></div>
   </section>
 
@@ -52,7 +54,7 @@ section{margin-top:18px}
 <script>
 const $ = (id) => document.getElementById(id);
 api('/api/me').then((s) => { if (s.role !== 'admin') location.href = '/login?role=admin&next=/admin'; else load(); });
-api('/api/config').then((c) => { $('ev').textContent = c.eventName + ' · Admin'; $('dry').hidden = !c.smsDryRun; });
+api('/api/config').then((c) => { $('dry').hidden = !c.smsDryRun; $('wa').textContent = c.whatsapp ? 'WhatsApp is on, with SMS as the fallback.' : 'WhatsApp is not set up yet, so all messages go by SMS.'; });
 $('logout').onclick = async () => { await api('/api/logout', { body: {} }); location.href = '/'; };
 
 async function load() {
@@ -60,8 +62,8 @@ async function load() {
   const e = st.entries;
   $('tiles').innerHTML = [
     [st.attendees, 'Attendees'], [e.waiting || 0, 'Waiting'], [(e.called || 0) + (e.serving || 0), 'At booths now'],
-    [e.done || 0, 'Meetings done'], [e.missed || 0, 'Missed'], [st.sms.pending + st.sms.sending, 'SMS queued'],
-    [st.sms.sent, 'SMS sent'], [st.sms.failed, 'SMS failed'], [st.connections, 'Live screens'],
+    [e.done || 0, 'Meetings done'], [e.missed || 0, 'Missed'], [st.sms.pending + st.sms.sending, 'Messages queued'],
+    [st.sms.byChannel.whatsapp || 0, 'WhatsApp sent'], [st.sms.byChannel.sms || 0, 'SMS sent'], [st.sms.fallbacks, 'SMS fallbacks'], [st.sms.failed, 'Failed'], [st.connections, 'Live screens'],
   ].map(([n, l]) => `<div class="tile"><b class="mono">${n}</b><span>${l}</span></div>`).join('');
   $('rows').innerHTML = ex.map((x) => `<tr style="${x.active ? '' : 'opacity:.5'}">
     <td><strong>${esc(x.name)}</strong> ${x.paused ? '<span class="pill warn">closed</span>' : ''}${x.active ? '' : '<span class="pill">hidden</span>'}</td>
@@ -73,11 +75,11 @@ async function load() {
       <button class="secondary" onclick="edit(${x.id})">Edit</button>
       <button class="secondary" onclick="pin(${x.id})">New PIN</button>
       <button class="ghost" onclick="patch(${x.id},{active:${!x.active}})">${x.active ? 'Hide' : 'Restore'}</button>
-    </div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No exhibitors yet. Add them below.</td></tr>';
+    </div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No exhibitors yet. Add them below, or add the demo set.</td></tr>';
   window._ex = ex;
   $('fails').innerHTML = st.sms.recentFailures.length
-    ? '<table>' + st.sms.recentFailures.map((f) => `<tr><td class="mono">${esc(f.to_phone)}</td><td>${esc(f.last_error)}</td><td class="muted">${new Date(f.created_at).toLocaleTimeString()}</td></tr>`).join('') + '</table>'
-    : 'None';
+    ? '<table>' + st.sms.recentFailures.map((f) => `<tr><td class="mono">${esc(f.to_phone)}</td><td><span class="pill">${esc(f.channel)}</span></td><td>${esc(f.last_error)}</td><td class="muted">${new Date(f.created_at).toLocaleTimeString()}</td></tr>`).join('') + '</table>'
+    : 'No failed messages.';
 }
 setInterval(() => load().catch(() => {}), 5000);
 
@@ -101,6 +103,7 @@ $('add').onsubmit = async (ev) => {
 $('importBtn').onclick = async () => {
   try { const r = await api('/api/admin/exhibitors/import', { body: { csv: $('csv').value } }); $('csv').value = ''; toast(`Added ${r.created}`); load(); } catch (e) { toast(e.message, 'bad'); }
 };
+$('demoBtn').onclick = async () => { try { const r = await api('/api/admin/demo-seed', { body: {} }); toast(`Added ${r.created} demo exhibitors (PIN ${r.pin})`); load(); } catch (e) { toast(e.message, 'bad'); } };
 $('retry').onclick = async () => { const r = await api('/api/admin/sms/retry', { body: {} }); toast(`Retrying ${r.retried}`); load(); };
 $('reset').onclick = async () => {
   const c = prompt('This cannot be undone. Type RESET to clear all attendees and queues.');

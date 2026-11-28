@@ -50,3 +50,12 @@ function waitText(n, avg) {
   if (n === 0) return 'No wait';
   return avg ? `${n} ahead · ~${n * avg} min` : `${n} ahead`;
 }
+
+// Fill the header brand (event name + optional logo) on every page that has one.
+(function brand() {
+  api('/api/config').then((c) => {
+    window.APP_CONFIG = c;
+    document.querySelectorAll('[data-event]').forEach((el) => { el.textContent = c.eventName + (el.dataset.event ? ' · ' + el.dataset.event : ''); });
+    if (c.logoUrl) document.querySelectorAll('.brand .mark').forEach((m) => { m.classList.add('logo'); m.innerHTML = `<img src="${esc(c.logoUrl)}" alt="">`; });
+  }).catch(() => {});
+})();

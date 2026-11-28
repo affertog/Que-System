@@ -1,12 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in</title><link rel="stylesheet" href="/static/common.css"></head>
+<title>Sign in</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800\&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css"></head>
 <body>
-<div class="wrap" style="max-width:420px;padding-top:10vh">
+<header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="">Job Fair</div><div class="sub">Queue management</div></div></div></header>
+<section class="band"><div class="inner"><div class="eyebrow">Staff only</div><h1 id="h">Sign in</h1></div></section>
+<div class="wrap" style="max-width:440px">
   <form class="card grid" id="f">
-    <h2 id="h">Sign in</h2>
-    <div><label for="pw" id="lbl">Password</label><input id="pw" type="password" autocomplete="current-password" required autofocus></div>
+    <div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required autofocus></div>
     <div id="e" class="err" hidden></div>
-    <button>Sign in</button>
+    <button class="arrow">Sign in</button>
   </form>
 </div>
 <script src="/static/common.js"></script>

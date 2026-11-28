@@ -1,19 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My queue</title><link rel="stylesheet" href="/static/common.css">
+<title>My queue</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
-.hero{text-align:center;padding:24px 16px 8px}
-.hero .num{font-size:72px;font-weight:900;color:var(--brand);line-height:1;letter-spacing:2px}
+.band{text-align:center}
+.band .num{font-size:76px;font-weight:800;color:#fff;line-height:1;letter-spacing:2px;margin-top:6px}
+.q .n b{color:var(--ink)}
 .q{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
 .q:last-child{border-bottom:0}
 .q .n{flex:1;min-width:0}
 .q .n b{display:block}
-.q.go{background:var(--brand-bg);margin:0 -18px;padding:14px 18px}
+.q.go{background:var(--orange-bg);margin:0 -20px;padding:14px 20px}
 </style></head>
 <body>
+<header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="">Job Fair</div><div class="sub">My queue</div></div></div></header>
+<section class="band"><div class="inner"><div class="eyebrow" id="hi">Your queue number</div><div class="num mono" id="num">––––</div></div></section>
 <div class="wrap" style="max-width:560px">
-  <div class="hero"><div class="muted" id="hi">Your queue number</div><div class="num mono" id="num">––––</div></div>
   <div class="card" id="list"></div>
-  <p class="muted" style="font-size:14px;text-align:center;margin-top:16px">This page updates by itself. We also SMS you when it is your turn. While you are with one exhibitor, your place at the other booths is kept.</p>
+  <p class="muted" style="font-size:14px;text-align:center;margin-top:16px">This page updates by itself. We also message you on WhatsApp or SMS when it is your turn. While you are with one exhibitor, your place at the other booths is kept.</p>
 </div>
 <script src="/static/common.js"></script>
 <script>
@@ -42,7 +44,7 @@ function onMsg(m) {
 }
 const label = {
   waiting: (q) => `<span class="pill brand">${q.ahead === 0 ? 'You are next' : q.ahead + ' ahead'}</span>`,
-  called: () => '<span class="pill ok">Go to the booth now</span>',
+  called: () => '<span class="pill orange">Go to the booth now</span>',
   serving: () => '<span class="pill ok">In session</span>',
   done: () => '<span class="pill">Done</span>',
   missed: () => '<span class="pill bad">Missed · see booth staff</span>',

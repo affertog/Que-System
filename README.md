@@ -14,6 +14,7 @@ Built for about 2,000 attendees and 50 exhibitors on one Railway service plus Ra
 | `/console/<booth>` | Exhibitor laptop/tablet | Booth PIN set by admin |
 | `/display/<booth>` | TV at the booth | None (shows numbers only, no names) |
 | `/display` | Hall board, every booth at once | None |
+| `/screens` | List of every booth's TV screen and console link, for set-up | None |
 | `/t/<token>` | Attendee's live status page (link in the SMS) | Secret link |
 | `/admin` | Organiser | `ADMIN_PASSWORD` |
 
@@ -35,26 +36,55 @@ Built for about 2,000 attendees and 50 exhibitors on one Railway service plus Ra
 - Admin can **close a queue** to new sign-ups (the existing line is still served), hide an exhibitor,
   change PINs, and **reset everything** for a new day (numbers restart at 0001).
 
-## SMS
+## Messages: WhatsApp first, SMS fallback
 
-Messages are written to an outbox table in the same transaction as the queue change, then a background
-worker sends them through Twilio. That means:
+Every message (confirmation, "your turn", reminder) is sent on **WhatsApp first** and falls back to **SMS** when:
 
-- an SMS is never lost if the server restarts, and never sent for a change that failed;
-- "your turn" messages jump ahead of confirmation messages;
-- 429/5xx/network errors retry with backoff (up to 6 tries); bad numbers fail at once and appear on the admin page,
-  with a *Retry failed* button;
-- sending is throttled to `SMS_MAX_PER_SECOND` (default 10). Set it to match your Twilio sender's throughput.
+- WhatsApp is not set up yet (no `TWILIO_WHATSAPP_FROM` or no template SID for that message),
+- the number is not on WhatsApp (Twilio error 63024). The app remembers this and texts that number directly next time,
+- Twilio rejects the WhatsApp message or reports it failed/undelivered,
+- WhatsApp has not confirmed delivery within `WHATSAPP_FALLBACK_SECONDS` (default 90). Then the SMS goes too,
+  so nobody misses their turn because their phone is offline.
 
-Without Twilio variables the app runs in **test mode**: messages are printed to the Railway logs instead of sent.
+Messages are written to an outbox table in the same transaction as the queue change, then a background worker
+sends them. They survive restarts, "your turn" messages jump ahead of confirmations, temporary Twilio errors retry
+with backoff, and permanent failures show on the admin page with a *Retry failed* button.
 
-**Singapore note:** since 31 Jan 2023, SMS to Singapore numbers using an alphanumeric sender ID
-(e.g. "JOBFAIR") must be registered with the SG Sender ID Registry (SSIR), or it shows as "Likely-SCAM"
-and may later be blocked. Either register a sender ID through Twilio's SG Sender ID process (allow a few weeks),
-or send from a Twilio phone number. A Messaging Service with several senders gives more throughput.
+### What you need to set up in Twilio for WhatsApp
+
+Messages a business starts on WhatsApp must use **templates approved by Meta**, sent from a **WhatsApp sender**.
+
+1. **Register a WhatsApp sender** (Twilio Console → Messaging → Senders → WhatsApp senders). You need a phone
+   number for it and a Meta Business account; Twilio walks you through it. Set `TWILIO_WHATSAPP_FROM` to that number.
+2. **Create the three templates** by running, from this folder:
+   `TWILIO_ACCOUNT_SID=AC... TWILIO_AUTH_TOKEN=... node scripts/create-whatsapp-templates.js`
+   It creates them in Twilio's Content Template Builder, submits them to WhatsApp as *Utility* templates, and prints
+   `TWILIO_WA_TEMPLATE_CONFIRM`, `TWILIO_WA_TEMPLATE_CALLED` and `TWILIO_WA_TEMPLATE_RECALL` values to paste into Railway.
+   Approval usually takes minutes to a day. Until a template is approved, that message goes by SMS.
+3. **Set `PUBLIC_URL`** (already set on Railway) and `TWILIO_AUTH_TOKEN`, so Twilio's delivery receipts reach
+   `/twilio/status` and are verified. That is what triggers the instant SMS fallback.
+
+### SMS
+
+Set `TWILIO_FROM` (a Twilio number or registered sender ID) or `TWILIO_MESSAGING_SERVICE_SID`.
+Throttled to `SMS_MAX_PER_SECOND` (default 10).
+
+**Singapore note:** SMS to Singapore numbers from an alphanumeric sender ID (e.g. "JOBFAIR") must be registered with
+the SG Sender ID Registry (SSIR), or it shows as "Likely-SCAM". Register through Twilio (allow a few weeks) or send
+from a Twilio phone number.
+
+Without Twilio variables the app runs in **test mode**: messages are printed to the logs instead of sent.
 
 Phone numbers: 8-digit numbers are read as Singapore (+65). Others must start with + and a country code.
 Landlines are rejected.
+
+## Demo exhibitors and branding
+
+- `SEED_DEMO=true` adds 20 fictional employers on first start if there are none (PIN `1234`). Admin also has an
+  *Add 20 demo exhibitors* button. Hide them before the real event.
+- `EVENT_NAME` is shown on every screen and in messages. `LOGO_URL` (optional) replaces the colour mark in the header.
+- The look (orange `#F37043`, blue `#005496`, Plus Jakarta Sans, pill buttons, rounded cards on a blue band) is set in
+  `public/common.css`.
 
 ## Deploy on Railway
 
@@ -64,7 +94,8 @@ Landlines are rejected.
 4. On the app service, set variables (see `.env.example`):
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
    - `ADMIN_PASSWORD`, `COUNTER_PASSWORD`, `SESSION_SECRET` (any long random string)
-   - Twilio: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM`
+   - Twilio: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (or `TWILIO_MESSAGING_SERVICE_SID`),
+     and for WhatsApp `TWILIO_WHATSAPP_FROM` plus the three `TWILIO_WA_TEMPLATE_*` SIDs
    - `EVENT_NAME` (shown on screens and in SMS)
 5. **Settings → Networking → Generate Domain.** The status link in SMS uses Railway's domain automatically
    (or set `PUBLIC_URL` if you use a custom domain).
@@ -90,7 +121,7 @@ DATABASE_URL=postgres://localhost/jobfair_test npm test   # wipes that database
 ## Code map
 
 - `src/queue.js` – all queue rules (register, call next with skip rule, start/end/missed/requeue)
-- `src/sms.js` – outbox and Twilio sender with retries
+- `src/sms.js` – outbox, WhatsApp-first sender with SMS fallback, Twilio status callbacks
 - `src/realtime.js` – WebSocket push, Postgres LISTEN/NOTIFY fan-out
 - `src/server.js` – HTTP routes and auth
 - `src/schema.sql` – tables and the constraints that guarantee one-person-one-booth

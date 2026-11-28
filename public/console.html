@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Exhibitor console</title><link rel="stylesheet" href="/static/common.css">
+<title>Exhibitor console</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
 .layout{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}
 @media (max-width:860px){.layout{grid-template-columns:1fr}}
 .now{text-align:center;padding:28px 18px}
 .now .lbl{color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
-.now .num{font-size:96px;font-weight:800;line-height:1;margin:8px 0;letter-spacing:2px}
+.now .num{color:var(--ink);font-size:96px;font-weight:800;line-height:1;margin:8px 0;letter-spacing:2px}
 .now .who{font-size:22px;font-weight:600}
 .now .meta{color:var(--muted);margin-top:6px}
 .actions{display:grid;gap:10px;margin-top:22px}
@@ -14,18 +14,19 @@
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border-bottom:0}
-.list .t{font-weight:800;font-size:20px;min-width:64px}
+.list .t{font-weight:800;font-size:20px;min-width:64px;color:var(--ink)}
 .list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
-.stat b{display:block;font-size:26px}
+.stat{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;text-align:center}
+.stat b{display:block;font-size:28px;color:var(--ink)}
 .stat span{color:var(--muted);font-size:13px}
-.pin{max-width:360px;margin:10vh auto;text-align:center}
+.pin{max-width:380px;margin:-40px auto 40px;text-align:center;position:relative;z-index:1}
 .pin input{font-size:32px;text-align:center;letter-spacing:10px}
 </style></head>
 <body>
-<div class="top"><div><div class="title" id="exName">Exhibitor</div><div class="sub" id="exBooth"></div></div>
-  <div class="row"><a class="btn secondary" id="tvLink" target="_blank">TV screen</a><button class="ghost" id="logout">Sign out</button></div></div>
+<header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="Exhibitor console">Exhibitor console</div><div class="sub">Call and manage your queue</div></div></div>
+  <nav><a id="tvLink" target="_blank">Open booth TV screen</a><button class="ghost" id="logout">Sign out</button></nav></header>
+<section class="band"><div class="inner"><div class="eyebrow" id="exBooth">Booth</div><h1 id="exName">Exhibitor</h1></div></section>
 <div class="wrap" id="app" hidden>
   <div class="stats">
     <div class="stat"><b id="sWaiting">0</b><span>Waiting</span></div>
@@ -108,12 +109,12 @@ function render() {
       <div class="actions"><button class="main" ${d || (waitingEligible ? '' : 'disabled')} onclick="act('call-next')">Call next</button></div>`;
   } else if (c.status === 'called') {
     $('now').innerHTML = `<div class="lbl">Calling</div>
-      <div class="num mono" style="color:var(--brand)">${esc(c.ticket)}</div>
+      <div class="num mono" style="color:var(--orange)">${esc(c.ticket)}</div>
       <div class="who">${esc(c.name)}</div>
       <div class="meta">${esc(c.phone)} · called ${c.callCount} time${c.callCount > 1 ? 's' : ''} · ${minsSince(c.calledAt)} min ago</div>
       <div class="actions">
         <button class="main ok" ${d} onclick="act('start')">They're here: start</button>
-        <div class="two"><button class="secondary" ${d} onclick="act('recall')">Call again (SMS)</button>
+        <div class="two"><button class="secondary" ${d} onclick="act('recall')">Call again (message)</button>
         <button class="bad" ${d} onclick="if(confirm('Mark ${esc(c.ticket)} as missed?'))act('missed')">Mark missed</button></div>
         <button class="ghost" ${d} onclick="act('put-back')">Called by mistake? Put back in line</button>
       </div>`;
@@ -122,7 +123,7 @@ function render() {
       <div class="num mono" style="color:var(--ok)">${esc(c.ticket)}</div>
       <div class="who">${esc(c.name)}</div>
       <div class="meta">Started ${minsSince(c.startedAt)} min ago</div>
-      <div class="actions"><button class="main" ${d} onclick="act('end')">End session</button></div>`;
+      <div class="actions"><button class="main blue" ${d} onclick="act('end')">End session</button></div>`;
   }
   $('upnext').innerHTML = state.waiting.slice(0, 15).map((w) => `<li><span class="t mono">${esc(w.ticket)}</span><span class="nm">${esc(w.name)}</span>
      ${w.busyAt ? `<span class="pill warn" title="Skipped until they finish there">At ${esc(w.busyAt)}</span>` : `<span class="muted" style="font-size:13px">${minsSince(w.since)}m</span>`}</li>`).join('')

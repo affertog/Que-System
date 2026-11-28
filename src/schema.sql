@@ -65,3 +65,21 @@ CREATE TABLE IF NOT EXISTS sms_outbox (
   sent_at          TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS sms_pending ON sms_outbox (priority, next_attempt_at) WHERE status = 'pending';
+
+-- v2: WhatsApp first, SMS fallback
+ALTER TABLE sms_outbox ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'auto';   -- auto | whatsapp | sms
+ALTER TABLE sms_outbox ADD COLUMN IF NOT EXISTS wa_template TEXT;                       -- confirm | called | recall
+ALTER TABLE sms_outbox ADD COLUMN IF NOT EXISTS wa_vars JSONB;
+ALTER TABLE sms_outbox ADD COLUMN IF NOT EXISTS delivery_status TEXT;
+ALTER TABLE sms_outbox ADD COLUMN IF NOT EXISTS fallback_sent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE sms_outbox ADD COLUMN IF NOT EXISTS parent_id BIGINT;
+CREATE INDEX IF NOT EXISTS sms_provider ON sms_outbox (provider_id);
+CREATE INDEX IF NOT EXISTS sms_wa_pending ON sms_outbox (sent_at)
+  WHERE channel = 'whatsapp' AND status = 'sent' AND NOT fallback_sent;
+
+-- What we have learned about each number (skip WhatsApp for numbers without it).
+CREATE TABLE IF NOT EXISTS phone_channels (
+  phone       TEXT PRIMARY KEY,
+  whatsapp    BOOLEAN NOT NULL,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

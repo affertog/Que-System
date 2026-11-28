@@ -7,11 +7,13 @@ const queue = require('./queue');
 const sms = require('./sms');
 const realtime = require('./realtime');
 const { normalizePhone } = require('./phone');
+const { DEMO, DEMO_PIN } = require('./demo');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const COUNTER_PASSWORD = process.env.COUNTER_PASSWORD;
 const EVENT_NAME = process.env.EVENT_NAME || 'Job Fair';
+const LOGO_URL = process.env.LOGO_URL || '';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -32,6 +34,7 @@ app.get('/kiosk', page('kiosk.html'));
 app.get('/admin', page('admin.html'));
 app.get('/console/:slug', page('console.html'));
 app.get('/display', page('board.html'));
+app.get('/screens', page('screens.html'));
 app.get('/display/:slug', page('display.html'));
 app.get('/t/:token', page('ticket.html'));
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '5m' }));
@@ -40,7 +43,14 @@ app.get('/healthz', wrap(async (req, res) => {
   await db.pool.query('SELECT 1');
   res.json({ ok: true, ws: realtime.connectionCount() });
 }));
-app.get('/api/config', (req, res) => res.json({ eventName: EVENT_NAME, smsDryRun: sms.DRY_RUN }));
+app.get('/api/config', (req, res) => res.json({ eventName: EVENT_NAME, logoUrl: LOGO_URL, smsDryRun: sms.DRY_RUN, whatsapp: sms.WA_READY }));
+
+// Twilio delivery receipts (WhatsApp failed -> SMS fallback). Signature-checked.
+app.post('/twilio/status', express.urlencoded({ extended: false, limit: '20kb' }), wrap(async (req, res) => {
+  if (!sms.validSignature(req.get('X-Twilio-Signature'), req.body || {})) return res.status(403).end();
+  await sms.handleStatusCallback(req.body);
+  res.status(204).end();
+}));
 
 // ------------------------------------------------------------------ auth
 app.post('/api/login', wrap(async (req, res) => {
@@ -195,6 +205,15 @@ app.get('/api/admin/stats', admin, wrap(async (req, res) => {
   const entries = {}; q.rows.forEach((r) => { entries[r.status] = r.n; });
   res.json({ attendees: a.rows[0].attendees, entries, sms: await sms.stats(), connections: realtime.connectionCount() });
 }));
+async function seedDemo(c) {
+  let made = 0;
+  for (const [name, booth] of DEMO) {
+    const exists = await c.query('SELECT 1 FROM exhibitors WHERE name=$1', [name]);
+    if (!exists.rows[0]) { await createExhibitor(c, { name, booth, pin: DEMO_PIN }); made++; }
+  }
+  return made;
+}
+app.post('/api/admin/demo-seed', admin, wrap(async (req, res) => res.json({ created: await db.tx(seedDemo), pin: DEMO_PIN })));
 app.post('/api/admin/sms/retry', admin, wrap(async (req, res) => res.json({ retried: await sms.retryFailed() })));
 app.post('/api/admin/reset', admin, wrap(async (req, res) => {
   if (req.body.confirm !== 'RESET') throw new queue.UserError('Type RESET to confirm.');
@@ -211,6 +230,10 @@ app.post('/api/admin/reset', admin, wrap(async (req, res) => {
 async function main() {
   if (!ADMIN_PASSWORD) console.warn('[boot] ADMIN_PASSWORD is not set: the admin page is locked until you set it.');
   await db.migrate();
+  if (process.env.SEED_DEMO === 'true') {
+    const n = await db.pool.query('SELECT count(*)::int AS n FROM exhibitors');
+    if (n.rows[0].n === 0) console.log(`[boot] added ${await db.tx(seedDemo)} demo exhibitors (PIN ${DEMO_PIN})`);
+  }
   const server = http.createServer(app);
   server.keepAliveTimeout = 65000;
   await realtime.start(server);

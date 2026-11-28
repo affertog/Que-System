@@ -79,7 +79,11 @@ async function register({ name, phone, exhibitorIds }) {
     const lines = queues.map((q) => `- ${boothLabel(q)}: ${q.status === 'waiting' ? `${q.ahead} ahead` : 'your turn'}`).join('\n');
     const link = PUBLIC_URL ? `\nTrack live: ${PUBLIC_URL}/t/${a.token}` : '';
     const intro = a.created ? `Hi ${a.name}, your ${EVENT_NAME} queue number is ${fmt(a.ticket_no)}.` : `Hi ${a.name}, queue number ${fmt(a.ticket_no)} updated.`;
-    await sms.enqueue(c, a.phone, `${intro}\nQueues:\n${lines}\nWe will SMS you when it is your turn.${link}`, { kind: 'confirm', priority: 5 });
+    const waQueues = queues.map((q) => `${boothLabel(q)}: ${q.status === 'waiting' ? `${q.ahead} ahead` : 'your turn'}`).join('; ');
+    await sms.enqueue(c, a.phone, `${intro}\nQueues:\n${lines}\nWe will message you when it is your turn.${link}`, {
+      kind: 'confirm', priority: 5,
+      wa: { template: 'confirm', vars: { 1: a.name, 2: EVENT_NAME, 3: fmt(a.ticket_no), 4: waQueues, 5: PUBLIC_URL ? `${PUBLIC_URL}/t/${a.token}` : 'ask at the registration counter' } },
+    });
 
     await notifyAttendee(c, a.id);
     return { ticket: fmt(a.ticket_no), ticketNo: a.ticket_no, name: a.name, token: a.token, existing: !a.created, queues, added: newIds.size };
@@ -148,7 +152,7 @@ async function callNext(exhibitorId) {
           throw e;
         }
         const entry = await activeEntry(c, exhibitorId);
-        await sms.enqueue(c, entry.phone, calledSms(ex, entry, false), { kind: 'called', priority: 1 });
+        await sms.enqueue(c, entry.phone, calledSms(ex, entry, false), { kind: 'called', priority: 1, wa: { template: 'called', vars: { 1: fmt(entry.ticket_no), 2: boothLabel(ex) } } });
         await notifyAttendee(c, entry.attendee_id);
         return { ticket: fmt(entry.ticket_no), name: entry.name };
       }
@@ -166,7 +170,7 @@ async function recall(exhibitorId) {
     const cur = await activeEntry(c, exhibitorId);
     if (!cur || cur.status !== 'called') throw new UserError('Nobody is being called.', 409);
     await c.query('UPDATE queue_entries SET call_count=call_count+1, called_at=now() WHERE id=$1', [cur.id]);
-    await sms.enqueue(c, cur.phone, calledSms(ex, cur, true), { kind: 'called', priority: 1 });
+    await sms.enqueue(c, cur.phone, calledSms(ex, cur, true), { kind: 'called', priority: 1, wa: { template: 'recall', vars: { 1: fmt(cur.ticket_no), 2: boothLabel(ex) } } });
     await notifyExhibitor(c, exhibitorId);
     return { ticket: fmt(cur.ticket_no), callCount: cur.call_count + 1 };
   });
