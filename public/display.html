@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booth display</title><link rel="stylesheet" href="/static/common.css">
+<style>
+html,body{height:100%}
+body{background:#0c1220;color:#fff;overflow:hidden;font-size:1.4vw}
+.screen{display:grid;grid-template-rows:auto 1fr auto;height:100vh;padding:2.2vw 3vw;gap:2vw}
+header{display:flex;justify-content:space-between;align-items:flex-end}
+header .n{font-size:3.4vw;font-weight:800;line-height:1.1}
+header .b{font-size:1.8vw;color:#9fb0cc}
+header .clock{font-size:2.6vw;font-weight:700;color:#9fb0cc}
+main{display:grid;grid-template-columns:1.5fr 1fr;gap:2.4vw;min-height:0}
+.now{background:#14203a;border-radius:2vw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2vw}
+.now .lbl{font-size:2.4vw;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9fb0cc}
+.now .num{font-size:17vw;font-weight:900;line-height:1;letter-spacing:.04em}
+.now .hint{font-size:2.2vw;color:#cfe0ff}
+.now.called{background:#1f5eff}
+.now.called .lbl,.now.called .hint{color:#fff}
+.now.serving{background:#0f5d40}
+.now.flash{animation:flash 1s ease-in-out 4}
+@keyframes flash{50%{filter:brightness(1.6)}}
+.side{background:#14203a;border-radius:2vw;padding:2vw 2.4vw;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.side h2{font-size:2vw;color:#9fb0cc;text-transform:uppercase;letter-spacing:.12em;margin:0 0 1vw}
+.up{list-style:none;margin:0;padding:0;display:grid;gap:1.2vh;flex:1;min-height:0;overflow:hidden;align-content:start}
+.up li{display:flex;justify-content:space-between;align-items:center;font-size:min(3.8vw,6vh);line-height:1.15;font-weight:800;padding:.4vw 1vw;border-radius:1vw;background:#1b2a4a}
+.up li .away{font-size:1.5vw;font-weight:600;color:#ffcc66}
+.up li.dim{opacity:.55}
+.more{margin-top:auto;padding-top:1vw;color:#9fb0cc;font-size:1.8vw}
+footer{display:flex;gap:1.5vw;align-items:center;background:#2a1620;border-radius:1.4vw;padding:1.2vw 2vw;min-height:5vw}
+footer .lbl{font-size:1.8vw;font-weight:700;color:#ff9a9a;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
+footer .nums{display:flex;gap:1.2vw;flex-wrap:wrap;font-size:2.8vw;font-weight:800}
+footer .note{margin-left:auto;font-size:1.5vw;color:#d9b5b5;white-space:nowrap}
+.sound{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:2.4vw;cursor:pointer;z-index:9}
+.closed{color:#ffcc66;font-size:2vw;font-weight:700}
+</style></head>
+<body>
+<div class="screen">
+  <header><div><div class="n" id="name">…</div><div class="b" id="booth"></div></div><div class="clock mono" id="clock"></div></header>
+  <main>
+    <div class="now" id="now"><div class="lbl">Please wait</div><div class="num">––––</div></div>
+    <div class="side"><h2>Up next</h2><ul class="up" id="up"></ul><div class="more" id="more"></div></div>
+  </main>
+  <footer><div class="lbl">Missed</div><div class="nums mono" id="missed"></div><div class="note">Missed your number? Please speak to booth staff.</div></footer>
+</div>
+<div class="sound" id="sound">Click anywhere to enable the call chime</div>
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const slug = decodeURIComponent(location.pathname.split('/').pop());
+let audio, lastKey = null;
+$('sound').onclick = () => { audio = new (window.AudioContext || window.webkitAudioContext)(); $('sound').remove(); };
+setTimeout(() => $('sound') && ($('sound').style.display = 'none'), 15000); // don't block an unattended TV
+function chime() {
+  if (!audio) return;
+  const t = audio.currentTime;
+  [[880, 0], [660, 0.35]].forEach(([f, d]) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = f; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.4, t + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.6);
+    o.connect(g).connect(audio.destination); o.start(t + d); o.stop(t + d + 0.65);
+  });
+}
+setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+
+function render(s) {
+  if (!s) { $('name').textContent = 'Booth closed'; return; }
+  document.title = s.name + ' · Display';
+  $('name').textContent = s.name;
+  $('booth').innerHTML = (s.booth ? 'Booth ' + esc(s.booth) : '') + (s.paused ? ' &nbsp;<span class="closed">Queue closed to new sign-ups</span>' : '');
+  const c = s.current, now = $('now');
+  now.className = 'now' + (c ? ' ' + c.status : '');
+  if (!c) now.innerHTML = `<div class="lbl">${s.waiting.length ? 'Next number coming up' : 'No one waiting'}</div><div class="num" style="opacity:.25">––––</div>`;
+  else if (c.status === 'called') now.innerHTML = `<div class="lbl">Now calling</div><div class="num mono">${esc(c.ticket)}</div><div class="hint">Please come to the booth${c.callCount > 1 ? ` · call ${c.callCount}` : ''}</div>`;
+  else now.innerHTML = `<div class="lbl">Now serving</div><div class="num mono">${esc(c.ticket)}</div>`;
+  const key = c && c.status === 'called' ? c.ticket + ':' + c.callCount : null;
+  if (key && key !== lastKey) { now.classList.add('flash'); chime(); }
+  lastKey = key;
+  const shown = s.waiting.slice(0, 4);
+  $('up').innerHTML = shown.map((w) => `<li class="mono ${w.busy ? 'dim' : ''}"><span>${esc(w.t)}</span>${w.busy ? '<span class="away">at another booth</span>' : ''}</li>`).join('') || '<li style="font-size:2vw;font-weight:600;color:#9fb0cc;background:none">Queue is empty</li>';
+  $('more').textContent = s.waiting.length > 4 ? `+ ${s.waiting.length - 4} more waiting` : '';
+  $('missed').innerHTML = s.missed.map((m) => `<span>${esc(m)}</span>`).join('') || '<span style="opacity:.4;font-size:2vw">None</span>';
+}
+
+api('/api/exhibitor-by-slug/' + encodeURIComponent(slug)).then((ex) => {
+  live(['exh:' + ex.id], (m) => { if (m.type === 'exh') render(m.data); });
+}).catch(() => { $('name').textContent = 'Unknown booth. Check the link.'; });
+</script>
+</body></html>

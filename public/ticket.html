@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My queue</title><link rel="stylesheet" href="/static/common.css">
+<style>
+.hero{text-align:center;padding:24px 16px 8px}
+.hero .num{font-size:72px;font-weight:900;color:var(--brand);line-height:1;letter-spacing:2px}
+.q{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q .n{flex:1;min-width:0}
+.q .n b{display:block}
+.q.go{background:var(--brand-bg);margin:0 -18px;padding:14px 18px}
+</style></head>
+<body>
+<div class="wrap" style="max-width:560px">
+  <div class="hero"><div class="muted" id="hi">Your queue number</div><div class="num mono" id="num">––––</div></div>
+  <div class="card" id="list"></div>
+  <p class="muted" style="font-size:14px;text-align:center;margin-top:16px">This page updates by itself. We also SMS you when it is your turn. While you are with one exhibitor, your place at the other booths is kept.</p>
+</div>
+<script src="/static/common.js"></script>
+<script>
+const token = decodeURIComponent(location.pathname.split('/').pop());
+let t, conn;
+const $ = (id) => document.getElementById(id);
+async function load() {
+  try { t = await api('/api/ticket/' + encodeURIComponent(token)); }
+  catch { $('list').innerHTML = '<div class="err">We could not find this ticket.</div>'; return; }
+  $('num').textContent = t.ticket; $('hi').textContent = `${t.name}, your queue number is`;
+  render();
+  const chans = t.queues.map((q) => 'exh:' + q.id);
+  if (!conn) conn = live(chans, onMsg); else chans.forEach((c) => conn.add(c));
+}
+let reloadT;
+function onMsg(m) {
+  if (m.type !== 'exh' || !m.data || !t) return;
+  const q = t.queues.find((x) => x.id === m.id); if (!q) return;
+  const s = m.data;
+  const idx = s.waiting.findIndex((w) => w.t === t.ticket);
+  if (s.current && s.current.ticket === t.ticket) q.status = s.current.status;
+  else if (idx >= 0) { q.status = 'waiting'; q.ahead = idx; }
+  else if (s.missed.includes(t.ticket)) q.status = 'missed';
+  else if (q.status !== 'done' && q.status !== 'cancelled') { clearTimeout(reloadT); reloadT = setTimeout(load, 300); return; }
+  render();
+}
+const label = {
+  waiting: (q) => `<span class="pill brand">${q.ahead === 0 ? 'You are next' : q.ahead + ' ahead'}</span>`,
+  called: () => '<span class="pill ok">Go to the booth now</span>',
+  serving: () => '<span class="pill ok">In session</span>',
+  done: () => '<span class="pill">Done</span>',
+  missed: () => '<span class="pill bad">Missed · see booth staff</span>',
+  cancelled: () => '<span class="pill">Left queue</span>',
+};
+function render() {
+  $('list').innerHTML = t.queues.map((q) => `<div class="q ${q.status === 'called' ? 'go' : ''}">
+    <div class="n"><b>${esc(q.name)}</b><span class="muted">${q.booth ? 'Booth ' + esc(q.booth) : ''}</span></div>
+    <div style="text-align:right">${label[q.status](q)}
+    ${q.status === 'waiting' ? `<div><button class="ghost" style="font-size:13px" onclick="leave(${q.id})">Leave queue</button></div>` : ''}</div></div>`).join('')
+    || '<div class="muted">No queues.</div>';
+}
+async function leave(id) {
+  const q = t.queues.find((x) => x.id === id);
+  if (!confirm(`Leave the queue for ${q.name}?`)) return;
+  try { await api(`/api/ticket/${encodeURIComponent(token)}/leave`, { body: { exhibitorId: id } }); q.status = 'cancelled'; render(); }
+  catch (e) { toast(e.message, 'bad'); }
+}
+load();
+</script>
+</body></html>

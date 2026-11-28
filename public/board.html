@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hall board</title><link rel="stylesheet" href="/static/common.css">
+<style>
+body{background:#0c1220;color:#fff;min-height:100vh}
+h1{font-size:clamp(22px,2.4vw,40px);padding:20px 24px 0}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:16px 24px 24px}
+.b{background:#14203a;border-radius:14px;padding:14px 16px}
+.b .n{font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b .bo{color:#9fb0cc;font-size:13px}
+.b .num{font-size:44px;font-weight:900;line-height:1.1;margin-top:6px}
+.b .st{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.b.called{background:#1f5eff}.b.serving{background:#0f5d40}
+.b .w{color:#cfe0ff;font-size:14px;margin-top:4px}
+</style></head>
+<body>
+<h1 id="ev">Now calling</h1>
+<div class="g" id="g"></div>
+<script src="/static/common.js"></script>
+<script>
+api('/api/config').then((c) => document.getElementById('ev').textContent = c.eventName + ' · Now calling');
+live(['summary'], (m) => {
+  if (m.type !== 'summary') return;
+  document.getElementById('g').innerHTML = m.data.map((e) => {
+    const c = e.current;
+    return `<div class="b ${c ? c.status : ''}"><div class="n">${esc(e.name)}</div><div class="bo">${e.booth ? 'Booth ' + esc(e.booth) : '&nbsp;'}</div>
+      <div class="st">${c ? (c.status === 'called' ? 'Calling' : 'Serving') : '&nbsp;'}</div>
+      <div class="num mono">${c ? esc(c.ticket) : '<span style="opacity:.25">––––</span>'}</div>
+      <div class="w">${e.waiting} waiting${e.paused ? ' · closed' : ''}</div></div>`;
+  }).join('');
+});
+</script>
+</body></html>

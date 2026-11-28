@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in</title><link rel="stylesheet" href="/static/common.css"></head>
+<body>
+<div class="wrap" style="max-width:420px;padding-top:10vh">
+  <form class="card grid" id="f">
+    <h2 id="h">Sign in</h2>
+    <div><label for="pw" id="lbl">Password</label><input id="pw" type="password" autocomplete="current-password" required autofocus></div>
+    <div id="e" class="err" hidden></div>
+    <button>Sign in</button>
+  </form>
+</div>
+<script src="/static/common.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const role = q.get('role') || 'admin';
+const next = q.get('next') || '/';
+document.getElementById('h').textContent = role === 'counter' ? 'Registration counter' : 'Admin';
+document.getElementById('f').onsubmit = async (ev) => {
+  ev.preventDefault();
+  try { await api('/api/login', { body: { role, password: document.getElementById('pw').value } }); location.href = next.startsWith('/') ? next : '/'; }
+  catch (e) { const el = document.getElementById('e'); el.textContent = e.message; el.hidden = false; }
+};
+</script>
+</body></html>

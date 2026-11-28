@@ -1,0 +1,120 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registration</title><link rel="stylesheet" href="/static/common.css">
+<style>
+body{padding-bottom:96px}
+.layout{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:20px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:1fr}}
+.form{position:sticky;top:16px}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.ex{position:relative;text-align:left;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px;min-height:96px;display:block;font-weight:400}
+.ex .n{font-weight:700;font-size:17px;padding-right:28px}
+.ex .b{color:var(--muted);font-size:13px}
+.ex .w{margin-top:8px}
+.ex.sel{border-color:var(--brand);background:var(--brand-bg)}
+.ex .tick{position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:#fff}
+.ex.sel .tick{background:var(--brand);border-color:var(--brand)}
+.ex.sel .tick::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.ex:disabled{opacity:.5}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.bar .count{font-weight:600}
+.done{position:fixed;inset:0;background:rgba(20,24,31,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.done .card{max-width:520px;width:100%;text-align:center}
+.big{font-size:88px;font-weight:800;letter-spacing:2px;line-height:1;margin:10px 0 6px;color:var(--brand)}
+.done ul{list-style:none;padding:0;margin:16px 0;text-align:left}
+.done li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.phone-row{display:flex;gap:8px}
+.phone-row .cc{flex:0 0 74px;text-align:center;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:#f1f3f6}
+</style></head>
+<body>
+<div class="top"><div><div class="title" id="ev">Registration</div><div class="sub">Enter your details and choose who you want to meet</div></div><button class="ghost" id="logout">Sign out</button></div>
+<div class="wrap">
+  <div class="layout">
+    <form class="card grid form" id="f" autocomplete="off">
+      <div><label for="name">Name</label><input id="name" maxlength="60" required placeholder="Your full name"></div>
+      <div><label for="phone">Mobile number</label>
+        <div class="phone-row"><div class="cc" id="cc">+65</div><input id="phone" inputmode="tel" required placeholder="9123 4567"></div>
+        <div class="muted" style="font-size:13px;margin-top:6px">Overseas number? Start with + and the country code.</div>
+      </div>
+      <div id="e" class="err" hidden></div>
+    </form>
+    <div>
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <h2 style="margin:0">Exhibitors</h2>
+        <input id="search" placeholder="Search exhibitors" style="max-width:280px">
+      </div>
+      <div class="muted" style="margin:-4px 0 12px;font-size:14px">The number on each card is how many people are already waiting. Choose as many as you like.</div>
+      <div class="ex-grid" id="grid"></div>
+    </div>
+  </div>
+</div>
+<div class="bar"><div class="count" id="count">No exhibitors selected</div><button id="go" form="f" disabled>Get my queue number</button></div>
+<div class="done" id="done" hidden><div class="card" id="doneCard"></div></div>
+<script src="/static/common.js"></script>
+<script>
+let exhibitors = [];
+const selected = new Set();
+const $ = (id) => document.getElementById(id);
+
+api('/api/me').then((s) => { if (s.role !== 'counter' && s.role !== 'admin') location.href = '/login?role=counter&next=/kiosk'; });
+api('/api/config').then((c) => $('ev').textContent = c.eventName + ' · Registration');
+$('logout').onclick = async () => { await api('/api/logout', { body: {} }); location.href = '/login?role=counter&next=/kiosk'; };
+
+function render() {
+  const q = $('search').value.trim().toLowerCase();
+  $('grid').innerHTML = exhibitors.filter((e) => !q || e.name.toLowerCase().includes(q) || (e.booth || '').toLowerCase().includes(q)).map((e) => {
+    const sel = selected.has(e.id);
+    const w = e.paused ? '<span class="pill bad">Queue closed</span>'
+      : `<span class="pill ${e.waiting === 0 ? 'ok' : e.waiting > 15 ? 'warn' : 'brand'}">${esc(waitText(e.waiting, e.avgMins))}</span>`;
+    return `<button type="button" class="ex ${sel ? 'sel' : ''}" data-id="${e.id}" ${e.paused && !sel ? 'disabled' : ''}>
+      <span class="tick"></span><div class="n">${esc(e.name)}</div><div class="b">${e.booth ? 'Booth ' + esc(e.booth) : '&nbsp;'}</div><div class="w">${w}</div></button>`;
+  }).join('') || '<div class="muted">No exhibitors match.</div>';
+  const n = selected.size;
+  $('count').textContent = n ? `${n} exhibitor${n > 1 ? 's' : ''} selected` : 'No exhibitors selected';
+  $('go').disabled = n === 0;
+}
+$('grid').onclick = (ev) => {
+  const b = ev.target.closest('.ex'); if (!b) return;
+  const id = +b.dataset.id;
+  selected.has(id) ? selected.delete(id) : selected.add(id);
+  render();
+};
+$('search').oninput = render;
+$('phone').oninput = () => { $('cc').style.visibility = $('phone').value.trim().startsWith('+') ? 'hidden' : 'visible'; };
+
+live(['summary'], (m) => {
+  if (m.type !== 'summary') return;
+  exhibitors = m.data;
+  for (const id of [...selected]) if (!exhibitors.some((e) => e.id === id)) selected.delete(id);
+  render();
+});
+
+let resetTimer;
+function reset() {
+  clearTimeout(resetTimer);
+  $('done').hidden = true; $('f').reset(); selected.clear(); $('search').value = ''; $('e').hidden = true; $('cc').style.visibility = 'visible';
+  render(); $('name').focus();
+}
+$('f').onsubmit = async (ev) => {
+  ev.preventDefault();
+  if (!$('f').reportValidity()) return;
+  $('go').disabled = true; $('e').hidden = true;
+  try {
+    const r = await api('/api/register', { body: { name: $('name').value, phone: $('phone').value, exhibitorIds: [...selected] } });
+    $('doneCard').innerHTML = `
+      <div class="muted">${r.existing ? 'Welcome back, ' : 'Thank you, '}${esc(r.name)}. Your queue number is</div>
+      <div class="big mono">${esc(r.ticket)}</div>
+      <div class="muted">${r.existing ? 'Same number as before. New exhibitors were added.' : 'An SMS with your number is on its way.'}</div>
+      <ul>${r.queues.map((q) => `<li><span><strong>${esc(q.name)}</strong>${q.booth ? ' · Booth ' + esc(q.booth) : ''}</span>
+        <span class="pill ${q.status === 'waiting' ? 'brand' : 'ok'}">${q.status === 'waiting' ? (q.ahead === 0 ? 'You are next' : q.ahead + ' ahead') : 'Go now'}</span></li>`).join('')}</ul>
+      <p class="muted" style="font-size:14px">We will text you when it is your turn at each booth. If you are with one exhibitor, other booths will wait for you.</p>
+      <button id="again" style="width:100%">Done</button>`;
+    $('done').hidden = false;
+    $('again').onclick = reset;
+    resetTimer = setTimeout(reset, 20000);
+  } catch (e) {
+    if (e.status === 401) return location.href = '/login?role=counter&next=/kiosk';
+    $('e').textContent = e.message; $('e').hidden = false; $('go').disabled = false;
+  }
+};
+</script>
+</body></html>

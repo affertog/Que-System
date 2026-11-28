@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job Fair Queue</title><link rel="stylesheet" href="/static/common.css"></head>
+<body>
+<div class="wrap" style="max-width:640px">
+  <h1 id="ev">Job Fair Queue</h1>
+  <p class="muted">Choose a screen.</p>
+  <div class="grid">
+    <a class="card" href="/kiosk"><strong>Registration counter</strong><div class="muted">Sign attendees up and pick exhibitors</div></a>
+    <a class="card" href="/display"><strong>Hall board</strong><div class="muted">Now calling at every booth</div></a>
+    <a class="card" href="/admin"><strong>Admin</strong><div class="muted">Exhibitors, PINs, console and TV links, SMS status</div></a>
+  </div>
+  <p class="muted" style="margin-top:24px">Exhibitor consoles and booth TV screens have their own links. Find them on the Admin page.</p>
+</div>
+<script src="/static/common.js"></script>
+<script>api('/api/config').then(c=>{document.getElementById('ev').textContent=c.eventName;document.title=c.eventName+' Queue'});</script>
+</body></html>
