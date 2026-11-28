@@ -21,6 +21,8 @@ function summary() {
       id: s.id, name: s.name, booth: s.booth, slug: s.slug, paused: s.paused,
       waiting: s.waiting.length, avgMins: s.avgMins, served: s.served,
       current: s.current ? { ticket: s.current.ticket, status: s.current.status } : null,
+      // Next numbers to be called: people already at another booth are skipped for now.
+      next: s.waiting.filter((w) => !w.busy).slice(0, 3).map((w) => w.t),
     }));
 }
 

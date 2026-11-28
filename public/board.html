@@ -19,6 +19,9 @@ body{background:var(--blue-deep);color:#fff;min-height:100vh}
 .b.called .code,.b.called .n{color:#fff}
 .b.called .num{color:var(--orange-dk)} .b.called .st{color:var(--orange-dk)}
 .b.serving .num{color:var(--blue)}
+.b .next{display:flex;align-items:baseline;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted);min-height:36px}
+.b .next .qn{font-size:22px;color:var(--blue)}
+.b .next .qn+.qn{color:#7FA3C6}
 </style></head>
 <body>
 <div class="head brand"><span class="mark"></span><div><div class="eyebrow" data-event="">Job Fair</div><h1>Now calling</h1></div></div>
@@ -30,9 +33,10 @@ live(['summary'], (m) => {
   document.getElementById('g').innerHTML = m.data.map((e) => {
     const c = e.current;
     return `<div class="ticket b ${c ? c.status : ''}"><div class="top-row"><span class="code qn">${e.booth ? esc(e.booth) : ''}</span><span class="n">${esc(e.name)}</span></div>
-      <div class="stub"><div><div class="st">${c ? (c.status === 'called' ? 'Calling' : 'Serving') : 'Nobody called yet'}</div>
+      <div><div class="stub"><div><div class="st">${c ? (c.status === 'called' ? 'Calling' : 'Serving') : 'Nobody called yet'}</div>
       <div class="num qn">${c ? esc(c.ticket) : ''}</div></div>
-      <div class="w">${e.waiting} waiting${e.paused ? '<br>Closed' : ''}</div></div></div>`;
+      <div class="w">${e.waiting} waiting${e.paused ? '<br>Closed' : ''}</div></div>
+      <div class="next">Up next ${(e.next || []).map((t) => `<span class="qn">${esc(t)}</span>`).join('') || '<span>none yet</span>'}</div></div></div>`;
   }).join('');
 });
 </script>
