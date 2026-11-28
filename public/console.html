@@ -1,27 +1,39 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Exhibitor console</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
+<title>Exhibitor console</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
-.layout{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}
+.layout{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
 @media (max-width:860px){.layout{grid-template-columns:1fr}}
-.now{text-align:center;padding:28px 18px}
-.now .lbl{color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
-.now .num{color:var(--ink);font-size:96px;font-weight:800;line-height:1;margin:8px 0;letter-spacing:2px}
-.now .who{font-size:22px;font-weight:600}
+.layout>*{min-width:0}
+/* Now: the ticket of whoever is at the booth */
+.now{--n:16px}
+.now .tk-head{text-align:center;padding:26px 22px 30px;transition:background .2s}
+.now .lbl{font-weight:700;font-size:16px;color:var(--muted)}
+.now .num{color:var(--ink);font-size:clamp(96px,12vw,148px);margin:12px 0 10px}
+.now .who{font-size:24px;font-weight:700;color:var(--ink)}
 .now .meta{color:var(--muted);margin-top:6px}
-.actions{display:grid;gap:10px;margin-top:22px}
-.actions .main{font-size:22px;min-height:68px}
+.now.called .tk-head{background:var(--orange)}
+.now.called .tk-head,.now.called .lbl,.now.called .num,.now.called .who{color:#fff}
+.now.called .meta{color:#FFE3D8}
+.now.serving .num{color:var(--ok)}
+.now.serving .lbl{color:var(--ok)}
+.now.idle .num{color:#C9D2DB}
+.actions{display:grid;gap:10px;padding:26px 22px 22px}
+.actions .main{font-size:22px;min-height:70px}
 .actions .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .list{list-style:none;margin:0;padding:0}
-.list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border-bottom:0}
-.list .t{font-weight:800;font-size:20px;min-width:64px;color:var(--ink)}
-.list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.stat{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;text-align:center}
-.stat b{display:block;font-size:28px;color:var(--ink)}
-.stat span{color:var(--muted);font-size:13px}
-.pin{max-width:380px;margin:-40px auto 40px;text-align:center;position:relative;z-index:1}
-.pin input{font-size:32px;text-align:center;letter-spacing:10px}
+.list .t{font-size:26px;min-width:64px;color:var(--blue)}
+.list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.side h3{display:flex;justify-content:space-between;align-items:baseline}
+.stats{display:flex;background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.stat{flex:1;padding:14px 18px;display:flex;align-items:baseline;gap:10px}
+.stat+.stat{border-left:2px dashed var(--line)}
+.stat b{font-size:44px;color:var(--ink);line-height:1}
+.stat span{color:var(--muted);font-size:14px;font-weight:600}
+@media (max-width:520px){.stat{flex-direction:column;gap:2px}.stat b{font-size:36px}}
+.pin{max-width:400px;margin:-40px auto 40px;text-align:center;position:relative;z-index:1}
+.pin input{font-size:36px;text-align:center;letter-spacing:12px;font-weight:700}
 </style></head>
 <body>
 <header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="Exhibitor console">Exhibitor console</div><div class="sub">Call and manage your queue</div></div></div>
@@ -29,13 +41,13 @@
 <section class="band"><div class="inner"><div class="eyebrow" id="exBooth">Booth</div><h1 id="exName">Exhibitor</h1></div></section>
 <div class="wrap" id="app" hidden>
   <div class="stats">
-    <div class="stat"><b id="sWaiting">0</b><span>Waiting</span></div>
-    <div class="stat"><b id="sServed">0</b><span>Seen today</span></div>
-    <div class="stat"><b id="sAvg">–</b><span>Avg minutes</span></div>
+    <div class="stat"><b class="qn" id="sWaiting">0</b><span>Waiting</span></div>
+    <div class="stat"><b class="qn" id="sServed">0</b><span>Seen today</span></div>
+    <div class="stat"><b class="qn" id="sAvg">–</b><span>Minutes each, on average</span></div>
   </div>
   <div class="layout">
-    <div class="card now" id="now"></div>
-    <div class="grid">
+    <div class="ticket now" id="now"></div>
+    <div class="grid side">
       <div class="card"><h3>Up next</h3><ul class="list" id="upnext"></ul></div>
       <div class="card"><h3>Missed</h3><p class="muted" style="font-size:14px;margin-top:-4px">If a missed person turns up, put them back. They go to the front of the line.</p><ul class="list" id="missed"></ul></div>
     </div>
@@ -102,16 +114,19 @@ function render() {
   $('sServed').textContent = snap ? snap.served : '–';
   $('sAvg').textContent = snap && snap.avgMins ? snap.avgMins : '–';
   const d = busy ? 'disabled' : '';
+  const now = $('now');
   if (!c) {
-    $('now').innerHTML = `<div class="lbl">Nobody at the booth</div>
-      <div class="num muted">––––</div>
-      <div class="meta">${state.waiting.length ? `${waitingEligible} ready${waitingBusy ? ` · ${waitingBusy} at other booths (they'll be skipped for now)` : ''}` : 'Queue is empty'}</div>
+    now.className = 'ticket now idle';
+    now.innerHTML = `<div class="tk-head"><div class="lbl">Nobody at the booth</div>
+      <div class="num qn">––––</div>
+      <div class="meta">${state.waiting.length ? `${waitingEligible} ready${waitingBusy ? ` · ${waitingBusy} at other booths (they'll be skipped for now)` : ''}` : 'Queue is empty'}</div></div>
       <div class="actions"><button class="main" ${d || (waitingEligible ? '' : 'disabled')} onclick="act('call-next')">Call next</button></div>`;
   } else if (c.status === 'called') {
-    $('now').innerHTML = `<div class="lbl">Calling</div>
-      <div class="num mono" style="color:var(--orange)">${esc(c.ticket)}</div>
+    now.className = 'ticket now called';
+    now.innerHTML = `<div class="tk-head"><div class="lbl">Calling</div>
+      <div class="num qn">${esc(c.ticket)}</div>
       <div class="who">${esc(c.name)}</div>
-      <div class="meta">${esc(c.phone)} · called ${c.callCount} time${c.callCount > 1 ? 's' : ''} · ${minsSince(c.calledAt)} min ago</div>
+      <div class="meta">${esc(c.phone)} · called ${c.callCount} time${c.callCount > 1 ? 's' : ''} · ${minsSince(c.calledAt)} min ago</div></div>
       <div class="actions">
         <button class="main ok" ${d} onclick="act('start')">They're here: start</button>
         <div class="two"><button class="secondary" ${d} onclick="act('recall')">Call again (message)</button>
@@ -119,17 +134,18 @@ function render() {
         <button class="ghost" ${d} onclick="act('put-back')">Called by mistake? Put back in line</button>
       </div>`;
   } else {
-    $('now').innerHTML = `<div class="lbl">In session</div>
-      <div class="num mono" style="color:var(--ok)">${esc(c.ticket)}</div>
+    now.className = 'ticket now serving';
+    now.innerHTML = `<div class="tk-head"><div class="lbl">In session</div>
+      <div class="num qn">${esc(c.ticket)}</div>
       <div class="who">${esc(c.name)}</div>
-      <div class="meta">Started ${minsSince(c.startedAt)} min ago</div>
+      <div class="meta">Started ${minsSince(c.startedAt)} min ago</div></div>
       <div class="actions"><button class="main blue" ${d} onclick="act('end')">End session</button></div>`;
   }
-  $('upnext').innerHTML = state.waiting.slice(0, 15).map((w) => `<li><span class="t mono">${esc(w.ticket)}</span><span class="nm">${esc(w.name)}</span>
+  $('upnext').innerHTML = state.waiting.slice(0, 15).map((w) => `<li><span class="t qn">${esc(w.ticket)}</span><span class="nm">${esc(w.name)}</span>
      ${w.busyAt ? `<span class="pill warn" title="Skipped until they finish there">At ${esc(w.busyAt)}</span>` : `<span class="muted" style="font-size:13px">${minsSince(w.since)}m</span>`}</li>`).join('')
     + (state.waiting.length > 15 ? `<li class="muted">+ ${state.waiting.length - 15} more</li>` : '')
     || '<li class="muted">Nobody waiting</li>';
-  $('missed').innerHTML = state.missed.map((m) => `<li><span class="t mono">${esc(m.ticket)}</span><span class="nm">${esc(m.name)}</span>
+  $('missed').innerHTML = state.missed.map((m) => `<li><span class="t qn">${esc(m.ticket)}</span><span class="nm">${esc(m.name)}</span>
      <button class="secondary" style="min-height:36px;padding:6px 12px" ${d} onclick="act('requeue',{entryId:${m.id}})">Put back</button></li>`).join('')
     || '<li class="muted">None</li>';
 }

@@ -1,18 +1,19 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My queue</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
+<title>My queue</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
-.band{text-align:center}
-.band .num{font-size:76px;font-weight:800;color:#fff;line-height:1;letter-spacing:2px;margin-top:6px}
-.q .n b{color:var(--ink)}
-.q{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.band{text-align:center;padding-bottom:96px}
+.band .eyebrow{color:#CFE0F0;font-size:16px}
+.band .num{font-size:120px;color:#fff;margin-top:10px}
+.q{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
 .q:last-child{border-bottom:0}
+.q .code{font-size:28px;color:var(--blue);min-width:48px}
 .q .n{flex:1;min-width:0}
-.q .n b{display:block}
-.q.go{background:var(--orange-bg);margin:0 -20px;padding:14px 20px}
+.q .n b{display:block;color:var(--ink)}
+.q.go{background:var(--orange-bg);margin:0 -22px;padding:14px 22px;box-shadow:inset 5px 0 0 var(--orange)}
 </style></head>
 <body>
 <header class="top"><div class="brand"><span class="mark"></span><div><div class="title" data-event="">Job Fair</div><div class="sub">My queue</div></div></div></header>
-<section class="band"><div class="inner"><div class="eyebrow" id="hi">Your queue number</div><div class="num mono" id="num">––––</div></div></section>
+<section class="band"><div class="inner"><div class="eyebrow" id="hi">Your queue number</div><div class="num qn" id="num">––––</div></div></section>
 <div class="wrap" style="max-width:560px">
   <div class="card" id="list"></div>
   <p class="muted" style="font-size:14px;text-align:center;margin-top:16px">This page updates by itself. We also message you on WhatsApp or SMS when it is your turn. While you are with one exhibitor, your place at the other booths is kept.</p>
@@ -52,7 +53,7 @@ const label = {
 };
 function render() {
   $('list').innerHTML = t.queues.map((q) => `<div class="q ${q.status === 'called' ? 'go' : ''}">
-    <div class="n"><b>${esc(q.name)}</b><span class="muted">${q.booth ? 'Booth ' + esc(q.booth) : ''}</span></div>
+    <span class="code qn">${q.booth ? esc(q.booth) : ''}</span><div class="n"><b>${esc(q.name)}</b></div>
     <div style="text-align:right">${label[q.status](q)}
     ${q.status === 'waiting' ? `<div><button class="ghost" style="font-size:13px" onclick="leave(${q.id})">Leave queue</button></div>` : ''}</div></div>`).join('')
     || '<div class="muted">No queues.</div>';

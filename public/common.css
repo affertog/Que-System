@@ -1,67 +1,91 @@
 [hidden]{display:none!important}
+/*
+  Design system: "the queue ticket".
+  Blue (e2i) is structure. Orange means "your turn" and the one main action on a screen.
+  Archivo's width axis carries the personality: condensed for queue numbers (more digits, taller),
+  wide for headlines, normal for reading. Ticket shapes (notched, perforated) are used only for
+  things that are a queue number; everything else is a quiet panel.
+*/
 :root{
-  --orange:#F37043; --orange-dk:#D9582C; --orange-bg:#FDEDE7;
-  --blue:#005496; --blue-dk:#003D6E; --blue-bg:#E6EEF5;
-  --ink:#1E2225; --text:#4D5459; --muted:#777C80; --line:#E3E5E8;
-  --bg:#F4F4F4; --panel:#FFFFFF;
-  --ok:#11845B; --ok-bg:#E3F4EC; --bad:#C8352E; --bad-bg:#FBE7E6; --warn:#B25E00; --warn-bg:#FFF1DE;
-  --radius:16px; --shadow:0 2px 6px rgba(30,34,37,.05),0 10px 30px rgba(30,34,37,.06);
-  font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --orange:#F37043; --orange-dk:#D4562A; --orange-bg:#FDECE5;
+  --blue:#005496; --blue-dk:#003F72; --blue-deep:#002E57; --blue-bg:#E5EEF6; --blue-mid:#3D7CB8;
+  --ink:#13212E; --text:#445260; --muted:#6B7783; --line:#DCE2E8; --perf:#C5CED7;
+  --bg:#EEF2F6; --panel:#FFFFFF;
+  --ok:#0F7A55; --ok-bg:#E1F3EB; --bad:#C4382F; --bad-bg:#FBE8E6; --warn:#A35500; --warn-bg:#FFF0DC;
+  --radius:18px; --r-sm:12px;
+  --shadow:0 1px 2px rgba(19,33,46,.06),0 6px 18px rgba(19,33,46,.06);
+  --num:"Archivo",system-ui,sans-serif;
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-size:16px;line-height:1.5}
-a{color:var(--orange);font-weight:600;text-decoration:none}
-h1,h2,h3{margin:0 0 .5em;line-height:1.2;color:var(--ink);font-weight:700}
-.wrap{max-width:1140px;margin:0 auto;padding:24px 16px}
+body{margin:0;background:var(--bg);color:var(--text);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);font-weight:600;text-decoration:none}
+a:hover{color:var(--orange-dk)}
+h1,h2,h3{margin:0 0 .5em;line-height:1.15;color:var(--ink);font-weight:750;font-stretch:108%;letter-spacing:-.01em}
+h2{font-size:22px} h3{font-size:18px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 
-/* Header: white bar like the reference site */
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;min-height:72px;background:#fff;box-shadow:0 1px 0 var(--line);position:relative;z-index:2}
+/* Queue numbers: condensed, tabular, tall */
+.mono,.qn{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.qn{font-family:var(--num);font-stretch:72%;font-weight:800;letter-spacing:0;line-height:.9}
+
+/* Header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 24px;min-height:68px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:2}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--orange) 0 55%,var(--blue) 55% 100%);flex:0 0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
+/* Brand mark: a small ticket stub */
+.brand .mark{width:34px;height:40px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:linear-gradient(var(--orange) 0 0) 0 0/100% 58% no-repeat,var(--blue);border-radius:6px;
+  -webkit-mask:radial-gradient(circle 5px at 0 58%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 58%,#0000 96%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 5px at 0 58%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 58%,#0000 96%,#000) right/51% 100% no-repeat}
 .brand .mark img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
-.brand .mark.logo{width:auto;min-width:40px;max-width:140px;background:none;border-radius:0}
-.top .title{font-weight:700;font-size:17px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .mark.logo{width:auto;min-width:40px;max-width:140px;background:none;border-radius:0;-webkit-mask:none;mask:none}
+.top .title{font-weight:750;font-stretch:108%;font-size:17px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .sub{color:var(--muted);font-size:13px}
-.top nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.top nav a,.top nav button.ghost{color:var(--ink);font-weight:600;font-size:14px;padding:8px 10px}
-.top nav a:hover{color:var(--orange)}
+.top nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.top nav a,.top nav button.ghost{color:var(--ink);font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px}
+.top nav a:hover,.top nav button.ghost:hover{background:var(--bg);color:var(--ink);text-decoration:none}
 
-/* Blue band with rounded bottom corners, cards overlap it */
-.band{background:var(--blue);color:#fff;border-radius:0 0 32px 32px;padding:36px 16px 72px;position:relative;overflow:hidden}
-.band::after{content:"";position:absolute;right:-80px;top:-60px;width:320px;height:320px;background:rgba(255,255,255,.06);transform:rotate(30deg);border-radius:40px}
-.band .inner{max-width:1140px;margin:0 auto;position:relative;z-index:1}
-.band h1{color:#fff;font-size:clamp(26px,3.2vw,40px);margin:0 0 6px}
-.band p{margin:0;color:#D7E4F0}
-.band + .wrap{margin-top:-52px;position:relative;z-index:1}
-.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.band .eyebrow{color:#BBD2E8}
+/* Blue band with rounded bottom corners; content overlaps it */
+.band{background:var(--blue);color:#fff;border-radius:0 0 36px 36px;padding:40px 16px 84px;position:relative;overflow:hidden}
+.band .inner{max-width:1180px;margin:0 auto;position:relative;z-index:1}
+.band h1{color:#fff;font-size:clamp(30px,4vw,52px);font-stretch:118%;font-weight:800;letter-spacing:-.02em;margin:0 0 8px;max-width:20ch}
+.band p{margin:0;color:#CFE0F0;max-width:60ch;font-size:17px}
+.band + .wrap{margin-top:-56px;position:relative;z-index:1}
+.eyebrow{font-size:14px;font-weight:600;color:var(--muted)}
+.band .eyebrow{color:#A9C6E2;margin-bottom:6px}
 
-.card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
 .muted{color:var(--muted)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .grid{display:grid;gap:14px}
-.divider{border:0;border-top:1px dashed #C9CDD1;margin:12px 0}
+.divider{border:0;border-top:2px dashed var(--perf);margin:12px 0}
+.step{display:flex;align-items:center;gap:10px}
+.step i{font-style:normal;flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+.step h2{margin:0}
+
 label{display:block;font-weight:600;font-size:14px;margin:0 0 6px;color:var(--ink)}
-input,select,textarea{width:100%;font:inherit;padding:12px 16px;border:1px solid #CDD1D5;border-radius:12px;background:#fff;color:var(--ink)}
-input:focus,textarea:focus{outline:3px solid var(--orange-bg);border-color:var(--orange)}
+input,select,textarea{width:100%;font:inherit;padding:12px 16px;border:1.5px solid #C9D2DB;border-radius:var(--r-sm);background:#fff;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#97A2AD}
+input:focus,textarea:focus,select:focus{outline:3px solid var(--orange-bg);border-color:var(--orange)}
 
-button,.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 24px;cursor:pointer;background:var(--orange);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;transition:background .15s}
-button:hover,.btn:hover{background:var(--orange-dk)}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 24px;cursor:pointer;background:var(--orange);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;transition:background .15s,box-shadow .15s}
+button:hover,.btn:hover{background:var(--orange-dk);color:#fff}
 button.secondary,.btn.secondary{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
-button.secondary:hover,.btn.secondary:hover{background:var(--blue-bg)}
+button.secondary:hover,.btn.secondary:hover{background:var(--blue-bg);color:var(--blue)}
 button.blue,.btn.blue{background:var(--blue)} button.blue:hover{background:var(--blue-dk)}
-button.ok{background:var(--ok)} button.ok:hover{background:#0c6b49}
-button.bad{background:var(--bad)} button.bad:hover{background:#a72b25}
-button.ghost{background:transparent;color:var(--orange);padding:8px 10px;min-height:0;box-shadow:none}
-button.ghost:hover{background:transparent;text-decoration:underline}
-button:disabled{opacity:.45;cursor:not-allowed}
-.arrow::after{content:"›";display:inline-flex;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;align-items:center;justify-content:center;font-size:14px;line-height:1;margin-left:6px}
+button.ok{background:var(--ok)} button.ok:hover{background:#0B6145}
+button.bad{background:var(--bad)} button.bad:hover{background:#A42C24}
+button.ghost{background:transparent;color:var(--blue);padding:8px 10px;min-height:0;box-shadow:none}
+button.ghost:hover{background:transparent;color:var(--orange-dk);text-decoration:underline}
+button:disabled,button:disabled:hover{opacity:.45;cursor:not-allowed}
+.arrow::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-left:4px}
 
-.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#EEF0F2;color:var(--text)}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:650;background:#EBEFF3;color:var(--text);white-space:nowrap}
 .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)}
-.pill.brand{background:var(--blue-bg);color:var(--blue)} .pill.orange{background:var(--orange-bg);color:var(--orange-dk)}
-.err{background:var(--bad-bg);color:var(--bad);padding:10px 14px;border-radius:12px;font-weight:600}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-weight:600;z-index:99;max-width:min(92vw,560px);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.pill.brand{background:var(--blue-bg);color:var(--blue)} .pill.orange{background:var(--orange);color:#fff}
+.err{background:var(--bad-bg);color:var(--bad);padding:10px 14px;border-radius:var(--r-sm);font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;z-index:99;max-width:min(92vw,560px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .toast.bad{background:var(--bad)}
 .conn{position:fixed;top:8px;right:8px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--bad);color:#fff;display:none;z-index:100}
 .conn.show{display:block}
@@ -69,5 +93,21 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:middle}
 td strong{color:var(--ink)}
 th{color:var(--muted);font-weight:600;font-size:13px}
-.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-@media (max-width:640px){ .hide-sm{display:none} .top{padding:10px 16px} .band{padding:24px 16px 64px} }
+
+/*
+  Ticket: a parent with two children. The first is the head, the second the stub.
+  Notches are cut where they meet, with a perforated line between.
+  Use filter shadows on the parent because masks clip box-shadow.
+*/
+.ticket{--n:13px;--tr:var(--radius);--tk:var(--panel);display:flex;flex-direction:column;filter:drop-shadow(0 1px 1px rgba(19,33,46,.07)) drop-shadow(0 8px 16px rgba(19,33,46,.07))}
+.ticket>*{background:var(--tk);padding:22px}
+.ticket>:first-child{border-radius:var(--tr) var(--tr) 0 0;
+  -webkit-mask:radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000) right/51% 100% no-repeat}
+.ticket>:last-child{border-radius:0 0 var(--tr) var(--tr);
+  background:linear-gradient(90deg,var(--perf) 0 6px,#0000 6px 12px) calc(var(--n) + 4px) 0/12px 2px repeat-x,var(--stub,var(--tk));
+  -webkit-mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000) right/51% 100% no-repeat}
+
+@media (max-width:640px){ .hide-sm{display:none} .top{padding:10px 16px;flex-wrap:wrap} .top nav{width:100%;justify-content:flex-start;margin:0 -12px} .top .title{white-space:normal} .band{padding:28px 16px 72px;border-radius:0 0 28px 28px} }
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }

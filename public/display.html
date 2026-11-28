@@ -1,50 +1,63 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Booth display</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
+<title>Booth display</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
 html,body{height:100%}
-body{background:var(--blue);color:#fff;overflow:hidden;font-size:1.4vw}
-body::before{content:"";position:fixed;right:-12vw;top:-18vw;width:42vw;height:42vw;background:rgba(255,255,255,.05);transform:rotate(30deg);border-radius:5vw;pointer-events:none}
+body{background:var(--blue-deep);color:#fff;overflow:hidden;font-size:1.4vw}
 .screen{display:grid;grid-template-rows:auto 1fr auto;height:100vh;padding:2.2vw 3vw;gap:2vw;position:relative}
-header{display:flex;justify-content:space-between;align-items:center;gap:2vw}
-header .brand{gap:1.2vw}
-header .brand .mark{width:4vw;height:4vw;border-radius:1vw;box-shadow:0 0 0 .25vw #fff}
-header .eyebrow{font-size:1.3vw;color:#BBD2E8}
-header .n{font-size:3.2vw;font-weight:800;line-height:1.1;color:#fff}
-header .b{font-size:1.7vw;color:#D7E4F0}
-header .clock{font-size:2.6vw;font-weight:700;color:#D7E4F0}
-main{display:grid;grid-template-columns:1.5fr 1fr;gap:2.4vw;min-height:0}
-.now{background:rgba(255,255,255,.1);border-radius:2vw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2vw}
-.now .lbl{font-size:2.2vw;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#D7E4F0}
-.now .num{font-size:17vw;font-weight:800;line-height:1;letter-spacing:.03em}
-.now .hint{font-size:2.2vw;color:#fff;font-weight:600}
-.now.called{background:var(--orange);box-shadow:0 1.5vw 4vw rgba(0,0,0,.2)}
-.now.called .lbl{color:#fff}
-.now.serving{background:#fff;color:var(--blue)}
-.now.serving .lbl{color:var(--muted)}
-.now.flash{animation:flash 1s ease-in-out 4}
-@keyframes flash{50%{filter:brightness(1.18);transform:scale(1.01)}}
-.side{background:rgba(255,255,255,.1);border-radius:2vw;padding:2vw 2.4vw;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.side h2{font-size:1.8vw;color:#D7E4F0;text-transform:uppercase;letter-spacing:.12em;margin:0 0 1.2vw}
-.up{list-style:none;margin:0;padding:0;display:grid;gap:1.2vh;flex:1;min-height:0;overflow:hidden;align-content:start}
-.up li{display:flex;justify-content:space-between;align-items:center;font-size:min(3.8vw,6vh);line-height:1.15;font-weight:800;padding:.5vw 1.4vw;border-radius:1.2vw;background:#fff;color:var(--ink)}
-.up li .away{font-size:1.4vw;font-weight:700;color:var(--orange-dk)}
-.up li.dim{opacity:.6}
-.more{margin-top:auto;padding-top:1vw;color:#D7E4F0;font-size:1.7vw}
-footer{display:flex;gap:1.5vw;align-items:center;background:#fff;color:var(--ink);border-radius:1.4vw;padding:1.1vw 2vw;min-height:5vw}
-footer .lbl{font-size:1.6vw;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
-footer .nums{display:flex;gap:1.4vw;flex-wrap:wrap;font-size:2.6vw;font-weight:800}
-footer .note{margin-left:auto;font-size:1.4vw;color:var(--text);white-space:nowrap}
-.sound{position:fixed;inset:0;background:rgba(0,30,60,.7);display:flex;align-items:center;justify-content:center;font-size:2.4vw;cursor:pointer;z-index:9}
-.closed{display:inline-block;background:var(--orange);color:#fff;border-radius:999px;padding:.1vw 1vw;font-size:1.3vw;font-weight:700;margin-left:.6vw}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:2vw}
+header .brand{gap:1.4vw;align-items:center}
+header .brand .mark{width:3.4vw;height:4vw}
+header .eyebrow{font-size:1.3vw;color:#8FB3D6}
+header .n{font-size:3.6vw;font-weight:800;font-stretch:115%;letter-spacing:-.02em;line-height:1.05;color:#fff}
+header .b{font-size:1.6vw;color:#B9D0E6;display:flex;align-items:center;gap:.8vw}
+header .booth{font-size:6.4vw;line-height:.8;color:#fff;text-align:right}
+header .booth small{display:block;font-family:"Archivo";font-stretch:100%;font-size:1.3vw;font-weight:600;color:#8FB3D6;margin-bottom:.6vw;letter-spacing:0}
+header .clock{font-size:1.8vw;font-weight:650;color:#B9D0E6;font-stretch:90%}
+main{display:grid;grid-template-columns:1.6fr 1fr;gap:2.6vw;min-height:0}
+/* The big ticket */
+.now{--n:2.2vw;--tr:2.2vw;--tk:#13416D;min-height:0;filter:drop-shadow(0 1.4vw 2.6vw rgba(0,0,0,.28))}
+.now>*{padding:0 2vw}
+.now .tk-head{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
+.now .tk-stub{flex:0 0 auto;padding:1.8vw 2vw;text-align:center;--perf:rgba(255,255,255,.28)}
+.now .lbl{font-size:2.4vw;font-weight:750;font-stretch:110%;color:#B9D0E6}
+.now .num{font-size:min(22vw,40vh);margin:.6vw 0 0;color:#fff}
+.now .hint{font-size:2.3vw;font-weight:650;color:#fff}
+.now.idle .num{color:rgba(255,255,255,.18)}
+.now.called{--tk:var(--orange)}
+.now.called .lbl{color:#FFE6DC}
+.now.called .tk-stub{--stub:var(--orange-dk);--perf:rgba(255,255,255,.5)}
+.now.serving{--tk:#fff}
+.now.serving .lbl{color:var(--muted)} .now.serving .num{color:var(--blue)} .now.serving .hint{color:var(--text)}
+.now.serving .tk-stub{--stub:#F1F5F9;--perf:#C5CED7}
+.now.flash .tk-head .num{animation:pulse 1s ease-in-out 4}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.now.flash{animation:drop .6s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes drop{from{transform:translateY(-3vw) rotate(-1deg);opacity:.4}}
+.side{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.side h2{font-size:2vw;color:#B9D0E6;font-weight:750;margin:0 0 1.2vw}
+.up{list-style:none;margin:0;padding:0;display:grid;gap:1.4vh;flex:1;min-height:0;overflow:hidden;align-content:start}
+.up li{display:flex;justify-content:space-between;align-items:center;font-size:min(5.2vw,8vh);line-height:1;padding:1.2vh 1.6vw;border-radius:1.2vw;background:#fff;color:var(--ink);position:relative}
+.up li .away{font-family:"Archivo";font-stretch:100%;font-size:1.4vw;font-weight:700;color:var(--orange-dk);letter-spacing:0}
+.up li.dim{opacity:.55}
+.up li.empty{font-family:"Archivo";font-stretch:100%;font-size:2vw;font-weight:600;color:#8FB3D6;background:none;box-shadow:none;padding:0}
+.more{margin-top:auto;padding-top:1vw;color:#B9D0E6;font-size:1.7vw}
+footer{display:flex;gap:1.6vw;align-items:center;border-top:2px dashed rgba(255,255,255,.22);padding-top:1.4vw;min-height:5vw}
+footer .lbl{font-size:1.7vw;font-weight:750;color:#fff;white-space:nowrap}
+footer .nums{display:flex;gap:.8vw;flex-wrap:wrap;font-size:2.6vw}
+footer .nums span{background:rgba(255,255,255,.1);border-radius:.8vw;padding:.4vw 1vw}
+footer .nums span.none{background:none;font-family:"Archivo";font-stretch:100%;font-size:1.7vw;font-weight:600;color:#8FB3D6;padding:0}
+footer .note{margin-left:auto;font-size:1.5vw;color:#B9D0E6;white-space:nowrap}
+.sound{position:fixed;inset:0;background:rgba(0,30,60,.75);display:flex;align-items:center;justify-content:center;font-size:2.4vw;cursor:pointer;z-index:9}
+.closed{display:inline-block;background:var(--orange);color:#fff;border-radius:999px;padding:.2vw 1vw;font-size:1.3vw;font-weight:700}
 </style></head>
 <body>
 <div class="screen">
-  <header><div class="brand"><span class="mark"></span><div><div class="eyebrow" data-event="">Job Fair</div><div class="n" id="name">…</div><div class="b" id="booth"></div></div></div><div class="clock mono" id="clock"></div></header>
+  <header><div class="brand"><span class="mark"></span><div><div class="eyebrow" data-event="">Job Fair</div><div class="n" id="name">…</div><div class="b" id="booth"></div></div></div><div><div class="booth qn" id="boothNo"></div><div class="clock mono" id="clock" style="text-align:right"></div></div></header>
   <main>
-    <div class="now" id="now"><div class="lbl">Please wait</div><div class="num">––––</div></div>
+    <div class="ticket now idle" id="now"><div class="tk-head"><div class="lbl">Please wait</div><div class="num qn">––––</div></div><div class="tk-stub"><div class="hint">&nbsp;</div></div></div>
     <div class="side"><h2>Up next</h2><ul class="up" id="up"></ul><div class="more" id="more"></div></div>
   </main>
-  <footer><div class="lbl">Missed</div><div class="nums mono" id="missed"></div><div class="note">Missed your number? Please speak to booth staff.</div></footer>
+  <footer><div class="lbl">Missed</div><div class="nums qn" id="missed"></div><div class="note">Missed your number? Please speak to booth staff.</div></footer>
 </div>
 <div class="sound" id="sound">Click anywhere to enable the call chime</div>
 <script src="/static/common.js"></script>
@@ -70,19 +83,21 @@ function render(s) {
   if (!s) { $('name').textContent = 'Booth closed'; return; }
   document.title = s.name + ' · Display';
   $('name').textContent = s.name;
-  $('booth').innerHTML = (s.booth ? 'Booth ' + esc(s.booth) : '') + (s.paused ? '<span class="closed">Queue closed to new sign-ups</span>' : '');
+  $('booth').innerHTML = s.paused ? '<span class="closed">Queue closed to new sign-ups</span>' : '';
+  $('boothNo').innerHTML = s.booth ? '<small>Booth</small>' + esc(s.booth) : '';
   const c = s.current, now = $('now');
-  now.className = 'now' + (c ? ' ' + c.status : '');
-  if (!c) now.innerHTML = `<div class="lbl">${s.waiting.length ? 'Next number coming up' : 'No one waiting'}</div><div class="num" style="opacity:.25">––––</div>`;
-  else if (c.status === 'called') now.innerHTML = `<div class="lbl">Now calling</div><div class="num mono">${esc(c.ticket)}</div><div class="hint">Please come to the booth${c.callCount > 1 ? ` · call ${c.callCount}` : ''}</div>`;
-  else now.innerHTML = `<div class="lbl">Now serving</div><div class="num mono">${esc(c.ticket)}</div>`;
+  now.className = 'ticket now ' + (c ? c.status : 'idle');
+  const stub = (t) => `<div class="tk-stub"><div class="hint">${t}</div></div>`;
+  if (!c) now.innerHTML = `<div class="tk-head"><div class="lbl">${s.waiting.length ? 'Next number coming up' : 'No one waiting'}</div><div class="num qn">––––</div></div>` + stub(s.waiting.length ? 'Please wait to be called' : 'Sign up at the registration counter');
+  else if (c.status === 'called') now.innerHTML = `<div class="tk-head"><div class="lbl">Now calling</div><div class="num qn">${esc(c.ticket)}</div></div>` + stub(`Please come to the booth${c.callCount > 1 ? ` · call ${c.callCount}` : ''}`);
+  else now.innerHTML = `<div class="tk-head"><div class="lbl">Now serving</div><div class="num qn">${esc(c.ticket)}</div></div>` + stub('In session');
   const key = c && c.status === 'called' ? c.ticket + ':' + c.callCount : null;
   if (key && key !== lastKey) { now.classList.add('flash'); chime(); }
   lastKey = key;
   const shown = s.waiting.slice(0, 4);
-  $('up').innerHTML = shown.map((w) => `<li class="mono ${w.busy ? 'dim' : ''}"><span>${esc(w.t)}</span>${w.busy ? '<span class="away">at another booth</span>' : ''}</li>`).join('') || '<li style="font-size:2vw;font-weight:600;color:#D7E4F0;background:none">Queue is empty</li>';
+  $('up').innerHTML = shown.map((w) => `<li class="qn ${w.busy ? 'dim' : ''}"><span>${esc(w.t)}</span>${w.busy ? '<span class="away">at another booth</span>' : ''}</li>`).join('') || '<li class="empty">Queue is empty</li>';
   $('more').textContent = s.waiting.length > 4 ? `+ ${s.waiting.length - 4} more waiting` : '';
-  $('missed').innerHTML = s.missed.map((m) => `<span>${esc(m)}</span>`).join('') || '<span style="color:var(--muted);font-size:1.8vw;font-weight:600">None</span>';
+  $('missed').innerHTML = s.missed.map((m) => `<span>${esc(m)}</span>`).join('') || '<span class="none">None</span>';
 }
 
 api('/api/exhibitor-by-slug/' + encodeURIComponent(slug)).then((ex) => {

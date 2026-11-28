@@ -1,20 +1,27 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hall board</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
+<title>Hall board</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/common.css">
 <style>
-body{background:var(--blue);color:#fff;min-height:100vh}
-.head{display:flex;align-items:center;gap:16px;padding:24px 24px 0}
-.head .mark{box-shadow:0 0 0 3px #fff}
-.head h1{color:#fff;font-size:clamp(22px,2.4vw,40px);margin:0}
-.head .eyebrow{color:#BBD2E8}
-.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:20px 24px 24px}
-.b{background:#fff;color:var(--ink);border-radius:16px;padding:14px 16px}
-.b .n{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b .bo{color:var(--muted);font-size:13px}
-.b .num{font-size:44px;font-weight:800;line-height:1.1;margin-top:6px}
-.b .st{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px dashed #C9CDD1}
-.b.called{background:var(--orange);color:#fff}.b.called .bo,.b.called .st,.b.called .w{color:#fff}
+body{background:var(--blue-deep);color:#fff;min-height:100vh}
+.head{display:flex;align-items:center;gap:16px;padding:28px 28px 0}
+.head h1{color:#fff;font-size:clamp(26px,3vw,48px);font-stretch:115%;font-weight:800;margin:0}
+.head .eyebrow{color:#8FB3D6}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;padding:24px 28px 28px}
+.b{--n:10px;--tr:16px;filter:none}
+.b>*{padding:14px 16px}
+.b .top-row{display:flex;gap:12px;align-items:center;min-width:0}
+.b .code{font-size:34px;color:var(--blue)}
+.b .n{font-weight:700;font-size:16px;line-height:1.2;color:var(--ink);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.b .stub{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.b .num{font-size:56px;color:var(--ink);min-height:50px}
+.b .st{font-size:14px;font-weight:700;color:var(--muted)}
+.b .w{color:var(--muted);font-size:14px;text-align:right}
+.b.called>:first-child{background:var(--orange)}
+.b.called .code,.b.called .n{color:#fff}
+.b.called .num{color:var(--orange-dk)} .b.called .st{color:var(--orange-dk)}
 .b.serving .num{color:var(--blue)}
-.b .w{color:var(--text);font-size:14px;margin-top:4px}
+.b .next{display:flex;align-items:baseline;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted);min-height:36px}
+.b .next .qn{font-size:22px;color:var(--blue)}
+.b .next .qn+.qn{color:#7FA3C6}
 </style></head>
 <body>
 <div class="head brand"><span class="mark"></span><div><div class="eyebrow" data-event="">Job Fair</div><h1>Now calling</h1></div></div>
@@ -25,10 +32,11 @@ live(['summary'], (m) => {
   if (m.type !== 'summary') return;
   document.getElementById('g').innerHTML = m.data.map((e) => {
     const c = e.current;
-    return `<div class="b ${c ? c.status : ''}"><div class="n">${esc(e.name)}</div><div class="bo">${e.booth ? 'Booth ' + esc(e.booth) : '&nbsp;'}</div>
-      <div class="st">${c ? (c.status === 'called' ? 'Calling' : 'Serving') : '&nbsp;'}</div>
-      <div class="num mono">${c ? esc(c.ticket) : '<span style="opacity:.25">––––</span>'}</div>
-      <div class="w">${e.waiting} waiting${e.paused ? ' · closed' : ''}</div></div>`;
+    return `<div class="ticket b ${c ? c.status : ''}"><div class="top-row"><span class="code qn">${e.booth ? esc(e.booth) : ''}</span><span class="n">${esc(e.name)}</span></div>
+      <div><div class="stub"><div><div class="st">${c ? (c.status === 'called' ? 'Calling' : 'Serving') : 'Nobody called yet'}</div>
+      <div class="num qn">${c ? esc(c.ticket) : ''}</div></div>
+      <div class="w">${e.waiting} waiting${e.paused ? '<br>Closed' : ''}</div></div>
+      <div class="next">Up next ${(e.next || []).map((t) => `<span class="qn">${esc(t)}</span>`).join('') || '<span>none yet</span>'}</div></div></div>`;
   }).join('');
 });
 </script>
