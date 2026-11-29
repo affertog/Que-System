@@ -57,7 +57,7 @@ async function register({ name, phone, exhibitorIds }) {
        SELECT $1, unnest($2::int[])
        ON CONFLICT (attendee_id, exhibitor_id) DO UPDATE
          SET status='waiting', position=nextval('queue_pos_seq'), call_count=0,
-             called_at=NULL, started_at=NULL, ended_at=NULL, missed_at=NULL, created_at=now()
+             called_at=NULL, started_at=NULL, ended_at=NULL, missed_at=NULL, near_notified_at=NULL, created_at=now()
          WHERE queue_entries.status IN ('done','missed','cancelled')
        RETURNING exhibitor_id`,
       [a.id, ids],
@@ -75,6 +75,11 @@ async function register({ name, phone, exhibitorIds }) {
       [a.id],
     );
     const queues = mine.rows.map((r) => ({ ...r, isNew: newIds.has(r.id) }));
+    // The confirmation already says "1 ahead" (or "0 ahead"), so don't send the "almost your turn" message as well.
+    const nearIds = queues.filter((q) => q.isNew && q.status === 'waiting' && q.ahead <= 1).map((q) => q.id);
+    if (nearIds.length) {
+      await c.query('UPDATE queue_entries SET near_notified_at=now() WHERE attendee_id=$1 AND exhibitor_id = ANY($2)', [a.id, nearIds]);
+    }
 
     const lines = queues.map((q) => `- ${boothLabel(q)}: ${q.status === 'waiting' ? `${q.ahead} ahead` : 'your turn'}`).join('\n');
     const link = PUBLIC_URL ? `\nTrack live: ${PUBLIC_URL}/t/${a.token}` : '';
@@ -105,6 +110,42 @@ async function activeEntry(c, exhibitorId) {
     [exhibitorId],
   );
   return r.rows[0] || null;
+}
+
+/**
+ * "Almost your turn": message each waiting person who now has exactly 1 person ahead of them at
+ * this exhibitor, once per time in line. People currently called or served at another booth are
+ * skipped for now and get it when they are free (see notifyAlmostForAttendee). Does nothing until
+ * the message can actually be delivered (template set, SMS set up, or test mode).
+ */
+async function notifyAlmost(c, exhibitorId) {
+  if (!sms.canSend('almost')) return;
+  const r = await c.query(
+    `WITH w AS (
+       SELECT q.id, q.attendee_id, q.near_notified_at, row_number() OVER (ORDER BY q.position) - 1 AS ahead
+         FROM queue_entries q WHERE q.exhibitor_id=$1 AND q.status='waiting')
+     UPDATE queue_entries q SET near_notified_at=now()
+       FROM w, attendees a
+      WHERE q.id=w.id AND a.id=w.attendee_id AND w.ahead=1 AND w.near_notified_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM queue_entries o WHERE o.attendee_id=w.attendee_id AND o.status IN ${ACTIVE})
+      RETURNING a.ticket_no, a.phone`,
+    [exhibitorId],
+  );
+  if (!r.rows.length) return;
+  const ex = (await c.query('SELECT name, booth FROM exhibitors WHERE id=$1', [exhibitorId])).rows[0];
+  for (const p of r.rows) {
+    await sms.enqueue(c, p.phone, almostSms(ex, p), { kind: 'almost', priority: 2, wa: { template: 'almost', vars: { 1: fmt(p.ticket_no), 2: boothLabel(ex) } } });
+  }
+}
+
+// A person just became free: check the queues they are waiting in.
+async function notifyAlmostForAttendee(c, attendeeId) {
+  const r = await c.query("SELECT exhibitor_id FROM queue_entries WHERE attendee_id=$1 AND status='waiting'", [attendeeId]);
+  for (const row of r.rows) await notifyAlmost(c, row.exhibitor_id);
+}
+
+function almostSms(ex, entry) {
+  return `${fmt(entry.ticket_no)}: There is 1 person ahead of you at ${boothLabel(ex)}. Please make your way to the booth now.`;
 }
 
 function calledSms(ex, entry, again) {
@@ -153,6 +194,7 @@ async function callNext(exhibitorId) {
         }
         const entry = await activeEntry(c, exhibitorId);
         await sms.enqueue(c, entry.phone, calledSms(ex, entry, false), { kind: 'called', priority: 1, wa: { template: 'called', vars: { 1: fmt(entry.ticket_no), 2: boothLabel(ex) } } });
+        await notifyAlmost(c, exhibitorId);
         await notifyAttendee(c, entry.attendee_id);
         return { ticket: fmt(entry.ticket_no), name: entry.name };
       }
@@ -193,6 +235,7 @@ async function endSession(exhibitorId) {
     const cur = await activeEntry(c, exhibitorId);
     if (!cur || cur.status !== 'serving') throw new UserError('No session in progress.', 409);
     await c.query("UPDATE queue_entries SET status='done', ended_at=now() WHERE id=$1", [cur.id]);
+    await notifyAlmostForAttendee(c, cur.attendee_id);
     await notifyAttendee(c, cur.attendee_id);
     return { ticket: fmt(cur.ticket_no) };
   });
@@ -204,6 +247,7 @@ async function markMissed(exhibitorId) {
     const cur = await activeEntry(c, exhibitorId);
     if (!cur || cur.status !== 'called') throw new UserError('Nobody is being called.', 409);
     await c.query("UPDATE queue_entries SET status='missed', missed_at=now() WHERE id=$1", [cur.id]);
+    await notifyAlmostForAttendee(c, cur.attendee_id);
     await notifyAttendee(c, cur.attendee_id);
     return { ticket: fmt(cur.ticket_no) };
   });
@@ -214,7 +258,7 @@ async function requeue(exhibitorId, entryId) {
   return tx(async (c) => {
     await lockExhibitor(c, exhibitorId);
     const r = await c.query(
-      `UPDATE queue_entries q SET status='waiting', missed_at=NULL, called_at=NULL, call_count=0,
+      `UPDATE queue_entries q SET status='waiting', missed_at=NULL, called_at=NULL, call_count=0, near_notified_at=NULL,
               position = COALESCE((SELECT min(position) FROM queue_entries w WHERE w.exhibitor_id=$1 AND w.status='waiting'),
                                   nextval('queue_pos_seq')) - 1
         WHERE q.id=$2 AND q.exhibitor_id=$1 AND q.status='missed'
@@ -234,7 +278,7 @@ async function putBack(exhibitorId) {
     const cur = await activeEntry(c, exhibitorId);
     if (!cur || cur.status !== 'called') throw new UserError('Nobody is being called.', 409);
     await c.query(
-      `UPDATE queue_entries SET status='waiting', called_at=NULL, call_count=0,
+      `UPDATE queue_entries SET status='waiting', called_at=NULL, call_count=0, near_notified_at=NULL,
               position = COALESCE((SELECT min(position) FROM queue_entries w WHERE w.exhibitor_id=$1 AND w.status='waiting'), nextval('queue_pos_seq')) - 1
         WHERE id=$2`,
       [exhibitorId, cur.id],
@@ -255,6 +299,7 @@ async function leaveQueue(token, exhibitorId) {
       [token, exhibitorId],
     );
     if (!r.rows[0]) throw new UserError('Not in that queue.', 404);
+    await notifyAlmost(c, exhibitorId);
     await notifyAttendee(c, r.rows[0].attendee_id);
     return { ok: true };
   });

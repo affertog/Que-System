@@ -21,6 +21,7 @@ const WA_TEMPLATES = {
   confirm: env.TWILIO_WA_TEMPLATE_CONFIRM,
   called: env.TWILIO_WA_TEMPLATE_CALLED,
   recall: env.TWILIO_WA_TEMPLATE_RECALL,
+  almost: env.TWILIO_WA_TEMPLATE_ALMOST,
 };
 const PUBLIC_URL = (env.PUBLIC_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : '')).replace(/\/$/, '');
 const HAS_CREDS = !!(SID && (AUTH_TOKEN || (API_KEY && API_SECRET)));
@@ -39,7 +40,7 @@ if (WA_READY && !AUTH_TOKEN) console.warn('[msg] TWILIO_AUTH_TOKEN not set: What
 
 /**
  * Queue a message. `body` is the plain text (used for SMS and logs).
- * `wa` = { template: 'confirm'|'called'|'recall', vars: {1:'..',2:'..'} } for the WhatsApp template.
+ * `wa` = { template: 'confirm'|'called'|'recall'|'almost', vars: {1:'..',2:'..'} } for the WhatsApp template.
  */
 async function enqueue(client, toPhone, body, { kind = 'info', priority = 5, wa = null } = {}) {
   await client.query(
@@ -47,6 +48,11 @@ async function enqueue(client, toPhone, body, { kind = 'info', priority = 5, wa 
     [toPhone, body, kind, priority, wa ? 'auto' : 'sms', wa ? wa.template : null, wa ? JSON.stringify(wa.vars) : null],
   );
   await client.query("SELECT pg_notify('sms_new', '')");
+}
+
+// Whether a message of this template type can go out on some channel right now.
+function canSend(template) {
+  return DRY_RUN || SMS_READY || !!(WA_READY && WA_TEMPLATES[template]);
 }
 
 async function twilioPost(form) {
@@ -251,6 +257,6 @@ async function retryFailed() {
 
 module.exports = {
   enqueue, start, stop, poke, stats, retryFailed, handleStatusCallback, validSignature, sweepUndelivered,
-  DRY_RUN, WA_READY, SMS_READY,
+  canSend, DRY_RUN, WA_READY, SMS_READY,
   _test: { processOne, fallbackToSms },
 };

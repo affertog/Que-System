@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS queue_entries (
   missed_at     TIMESTAMPTZ,
   UNIQUE (attendee_id, exhibitor_id)
 );
+-- v3: when the "1 person ahead of you" message was sent for this time in line.
+ALTER TABLE queue_entries ADD COLUMN IF NOT EXISTS near_notified_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS qe_exh_status_pos ON queue_entries (exhibitor_id, status, position);
 CREATE INDEX IF NOT EXISTS qe_att_status     ON queue_entries (attendee_id, status);
 -- An exhibitor deals with at most one person at a time.
