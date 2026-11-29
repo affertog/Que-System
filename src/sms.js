@@ -50,9 +50,12 @@ async function enqueue(client, toPhone, body, { kind = 'info', priority = 5, wa 
   await client.query("SELECT pg_notify('sms_new', '')");
 }
 
-// Whether a message of this template type can go out on some channel right now.
+// Whether a message of this template type should be queued at all. With WhatsApp on, wait for its
+// template, so a new message type doesn't go to everyone by SMS while Meta is still reviewing it.
+// Numbers without WhatsApp still get the SMS once the template is set.
 function canSend(template) {
-  return DRY_RUN || SMS_READY || !!(WA_READY && WA_TEMPLATES[template]);
+  if (DRY_RUN) return true;
+  return WA_READY ? !!WA_TEMPLATES[template] : SMS_READY;
 }
 
 async function twilioPost(form) {
