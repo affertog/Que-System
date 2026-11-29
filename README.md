@@ -32,13 +32,17 @@ Built for about 2,000 attendees and 50 exhibitors on one Railway service plus Ra
 - **Missed numbers** are shown on the TV. If the person turns up later, the exhibitor presses *Put back*
   in the Missed list and they go to the **front** of the line.
 - **Called by mistake?** *Put back in line* returns the person to the front without counting it.
+- **Almost your turn:** when someone has exactly 1 person ahead of them at a booth, they get a message asking them
+  to make their way there. Sent once per time in line; not sent if they joined with 0 or 1 ahead (the confirmation
+  already says so); held while they are at another booth and sent when they are free. It is only sent once
+  `TWILIO_WA_TEMPLATE_ALMOST` is set (or SMS is set up).
 - Attendees can leave a queue from their status page.
 - Admin can **close a queue** to new sign-ups (the existing line is still served), hide an exhibitor,
   change PINs, and **reset everything** for a new day (numbers restart at 0001).
 
 ## Messages: WhatsApp first, SMS fallback
 
-Every message (confirmation, "your turn", reminder) is sent on **WhatsApp first** and falls back to **SMS** when:
+Every message (confirmation, "1 person ahead of you", "your turn", reminder) is sent on **WhatsApp first** and falls back to **SMS** when:
 
 - WhatsApp is not set up yet (no `TWILIO_WHATSAPP_FROM` or no template SID for that message),
 - the number is not on WhatsApp (Twilio error 63024). The app remembers this and texts that number directly next time,
@@ -56,10 +60,10 @@ Messages a business starts on WhatsApp must use **templates approved by Meta**, 
 
 1. **Register a WhatsApp sender** (Twilio Console → Messaging → Senders → WhatsApp senders). You need a phone
    number for it and a Meta Business account; Twilio walks you through it. Set `TWILIO_WHATSAPP_FROM` to that number.
-2. **Create the three templates** by running, from this folder:
+2. **Create the four templates** by running, from this folder:
    `TWILIO_ACCOUNT_SID=AC... TWILIO_AUTH_TOKEN=... node scripts/create-whatsapp-templates.js`
    It creates them in Twilio's Content Template Builder, submits them to WhatsApp as *Utility* templates, and prints
-   `TWILIO_WA_TEMPLATE_CONFIRM`, `TWILIO_WA_TEMPLATE_CALLED` and `TWILIO_WA_TEMPLATE_RECALL` values to paste into Railway.
+   `TWILIO_WA_TEMPLATE_CONFIRM`, `TWILIO_WA_TEMPLATE_CALLED`, `TWILIO_WA_TEMPLATE_RECALL` and `TWILIO_WA_TEMPLATE_ALMOST` values to paste into Railway.
    Approval usually takes minutes to a day. Until a template is approved, that message goes by SMS.
 3. **Set `PUBLIC_URL`** (already set on Railway) and `TWILIO_AUTH_TOKEN`, so Twilio's delivery receipts reach
    `/twilio/status` and are verified. That is what triggers the instant SMS fallback.
@@ -95,7 +99,7 @@ Landlines are rejected.
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
    - `ADMIN_PASSWORD`, `COUNTER_PASSWORD`, `SESSION_SECRET` (any long random string)
    - Twilio: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (or `TWILIO_MESSAGING_SERVICE_SID`),
-     and for WhatsApp `TWILIO_WHATSAPP_FROM` plus the three `TWILIO_WA_TEMPLATE_*` SIDs
+     and for WhatsApp `TWILIO_WHATSAPP_FROM` plus the four `TWILIO_WA_TEMPLATE_*` SIDs
    - `EVENT_NAME` (shown on screens and in SMS)
 5. **Settings → Networking → Generate Domain.** The status link in SMS uses Railway's domain automatically
    (or set `PUBLIC_URL` if you use a custom domain).

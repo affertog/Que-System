@@ -121,3 +121,38 @@ test('load: 2000 attendees, 50 exhibitors calling concurrently, nobody double-ca
   assert.equal(calls, N * PER);
   assert.deepEqual(left.rows, [{ status: 'done', n: N * PER }]);
 });
+
+test('"1 person ahead" message goes once, to the right person, and skips people busy elsewhere', async () => {
+  const [e1, e2] = await fresh(2);
+  const almost = async () => (await db.pool.query("SELECT to_phone, body FROM sms_outbox WHERE kind='almost' ORDER BY id")).rows;
+  for (let i = 1; i <= 4; i++) await queue.register({ name: `P${i}`, phone: phone(i), exhibitorIds: [e1] });
+  // P2 joined with 1 ahead: the confirmation covers it, so no extra message.
+  assert.equal((await almost()).length, 0);
+
+  await queue.callNext(e1); // P1 called -> P3 now has 1 ahead (P2)
+  let m = await almost();
+  assert.equal(m.length, 1); assert.equal(m[0].to_phone, phone(3));
+  assert.match(m[0].body, /^0003: There is 1 person ahead of you at Exhibitor 1 \(Booth B1\)/);
+
+  await queue.startSession(e1); await queue.endSession(e1);
+  await queue.callNext(e1); // P2 called -> P4 has 1 ahead
+  m = await almost();
+  assert.equal(m.length, 2); assert.equal(m[1].to_phone, phone(4));
+
+  // Nobody gets it twice.
+  await queue.putBack(e1); // P2 back to the front: P3 now 1 ahead again, P4 2 ahead
+  await queue.callNext(e1);
+  assert.equal((await almost()).length, 2);
+
+  // Busy elsewhere: P6 is being served at e2 when they reach 1 ahead at e1, and gets it once free.
+  const [x1, x2] = await fresh(2);
+  await queue.register({ name: 'A', phone: phone(5), exhibitorIds: [x1] });
+  await queue.register({ name: 'B', phone: phone(7), exhibitorIds: [x1] });
+  await queue.register({ name: 'C', phone: phone(6), exhibitorIds: [x2, x1] });
+  await queue.callNext(x2); await queue.startSession(x2); // C busy at x2
+  await queue.callNext(x1); // A called -> C has 1 ahead at x1 but is busy
+  assert.equal((await almost()).length, 0);
+  await queue.endSession(x2); // C free
+  m = await almost();
+  assert.equal(m.length, 1); assert.equal(m[0].to_phone, phone(6));
+});

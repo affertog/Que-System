@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Creates the 3 WhatsApp message templates in Twilio's Content API and submits them to WhatsApp (Meta) for approval.
+// Creates the 4 WhatsApp message templates in Twilio's Content API and submits them to WhatsApp (Meta) for approval.
 // Usage: TWILIO_ACCOUNT_SID=AC... TWILIO_AUTH_TOKEN=... node scripts/create-whatsapp-templates.js
 // Then copy the printed HX... SIDs into Railway variables. Approval usually takes minutes to a day.
 const SID = process.env.TWILIO_ACCOUNT_SID, TOKEN = process.env.TWILIO_AUTH_TOKEN;
@@ -20,6 +20,11 @@ const templates = [
   {
     env: 'TWILIO_WA_TEMPLATE_RECALL', name: 'jobfair_queue_reminder',
     body: 'Reminder for queue number {{1}}: {{2}} is calling you now. Please proceed to the booth, or your number may be marked as missed.',
+    variables: { 1: '0427', 2: 'Merlion Bank (Booth A03)' },
+  },
+  {
+    env: 'TWILIO_WA_TEMPLATE_ALMOST', name: 'jobfair_queue_almost',
+    body: 'Queue number {{1}}: there is 1 person ahead of you at {{2}}. Please make your way to the booth now.',
     variables: { 1: '0427', 2: 'Merlion Bank (Booth A03)' },
   },
 ];
